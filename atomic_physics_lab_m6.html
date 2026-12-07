@@ -1,0 +1,1946 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ห้องปฏิบัติการเสมือนจริง เรื่อง ฟิสิกส์อะตอม (ฟิสิกส์ ม.6)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Prompt:wght@500;600&family=Sarabun:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#F8FAFC; --card:#FFFFFF; --text:#0F172A; --muted:#475569; --border:#E2E8F0;
+  --accent:#4F46E5; --accent-soft:#EEF2FF; --cv-bg:#FFFFFF; --grid:#E2E8F0; --axis:#334155;
+  --level:#334155; --ok:#15803D; --bad:#B91C1C; --warn:#B45309; --chip:#F1F5F9;
+  --font-body:'Sarabun',Tahoma,system-ui,sans-serif; --font-head:'Prompt','Sarabun',Tahoma,system-ui,sans-serif;
+}
+[data-theme="dark"]{
+  --bg:#0B1120; --card:#111827; --text:#E5E7EB; --muted:#94A3B8; --border:#1F2937;
+  --accent:#818CF8; --accent-soft:#1E1B4B; --cv-bg:#0F172A; --grid:#1E293B; --axis:#CBD5E1;
+  --level:#CBD5E1; --ok:#4ADE80; --bad:#F87171; --warn:#FBBF24; --chip:#1E293B;
+}
+*{box-sizing:border-box}
+html{font-size:100%}
+html.big{font-size:125%}
+body{margin:0;background:var(--bg);color:var(--text);font-family:var(--font-body);line-height:1.55;overflow-x:hidden}
+h1,h2,h3{font-family:var(--font-head);font-weight:600;margin:0}
+button{font-family:inherit;font-size:1rem;color:inherit}
+sub,sup{font-size:.72em;line-height:0}
+.hdr{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:10px 16px;background:var(--card);border-bottom:1px solid var(--border);position:sticky;top:0;z-index:20}
+.hdr h1{font-size:1.1rem;flex:1 1 260px;color:var(--accent)}
+.hbtn{min-height:44px;padding:6px 12px;border:1px solid var(--border);border-radius:10px;background:var(--chip);cursor:pointer}
+.hbtn[aria-pressed="true"]{background:var(--accent);color:#fff;border-color:var(--accent)}
+.tabwrap{position:relative;background:var(--card);border-bottom:1px solid var(--border)}
+.tabbar{display:flex;gap:6px;overflow-x:auto;scroll-snap-type:x mandatory;padding:8px 12px;scrollbar-width:thin}
+.tabwrap::before,.tabwrap::after{content:"";position:absolute;top:0;bottom:0;width:28px;pointer-events:none;opacity:0;transition:opacity .2s;z-index:2}
+.tabwrap::before{left:0;background:linear-gradient(90deg,var(--card),transparent)}
+.tabwrap::after{right:0;background:linear-gradient(270deg,var(--card),transparent)}
+.tabwrap.can-l::before{opacity:1}.tabwrap.can-r::after{opacity:1}
+.tab{scroll-snap-align:start;flex:0 0 auto;min-height:44px;padding:8px 14px;border:1px solid var(--border);border-radius:12px;background:var(--chip);cursor:pointer;font-family:var(--font-head);font-weight:500;white-space:nowrap}
+.tab[aria-selected="true"]{background:var(--accent);color:#fff;border-color:var(--accent)}
+.tab .prog{font-size:.8em;margin-left:6px;padding:1px 7px;border-radius:99px;background:rgba(127,127,127,.18)}
+main{padding:14px;max-width:1500px;margin:0 auto}
+.pane[hidden]{display:none}
+.layout{display:grid;gap:14px;grid-template-columns:minmax(0,1fr)}
+@media(min-width:1024px){.layout{grid-template-columns:minmax(0,2fr) minmax(0,1fr)}}
+.card{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:12px}
+.col-sim{display:flex;flex-direction:column;gap:8px;min-width:0}
+.col-side{display:flex;flex-direction:column;gap:12px;min-width:0}
+.simbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between}
+.simbar .grp{display:flex;gap:6px;flex-wrap:wrap}
+canvas.cv{width:100%;display:block;border-radius:10px;background:var(--cv-bg);border:1px solid var(--border);touch-action:none;outline:none}
+canvas.cv:focus-visible{box-shadow:0 0 0 3px var(--accent)}
+.cv-sim{aspect-ratio:16/9;max-height:60vh}
+.cv-graph{aspect-ratio:16/7;max-height:42vh}
+@media(max-width:700px){.cv-sim{aspect-ratio:1/1}.cv-graph{aspect-ratio:4/2.6}}
+.scale-note{font-size:.85rem;color:var(--muted);margin:0}
+.note{font-size:.9rem;color:var(--muted);background:var(--accent-soft);border-radius:10px;padding:8px 12px;margin:0}
+.note b{color:var(--text)}
+.subtabs{display:none;gap:6px}
+@media(min-width:1024px){
+  .subtabs{display:flex}
+  .col-side[data-sub="ctrl"] .panel-mis{display:none}
+  .col-side[data-sub="mis"] .panel-ctrl{display:none}
+}
+.subtabs button{flex:1;min-height:44px;border:1px solid var(--border);border-radius:10px;background:var(--chip);cursor:pointer;font-family:var(--font-head)}
+.subtabs button[aria-pressed="true"]{background:var(--accent);color:#fff;border-color:var(--accent)}
+.card h3{font-size:1rem;margin-bottom:8px;color:var(--accent)}
+.seg{display:flex;flex-wrap:wrap;gap:4px;background:var(--chip);border:1px solid var(--border);border-radius:12px;padding:3px}
+.seg button{min-height:40px;padding:6px 12px;border:0;border-radius:9px;background:transparent;cursor:pointer;font-family:var(--font-head);font-size:.92rem}
+.seg button[aria-pressed="true"]{background:var(--accent);color:#fff}
+.btn{min-height:44px;padding:6px 14px;border:1px solid var(--border);border-radius:10px;background:var(--chip);cursor:pointer;font-weight:600}
+.btn:hover:not(:disabled){border-color:var(--accent)}
+.btn.primary{background:var(--accent);color:#fff;border-color:var(--accent)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.btn.warn{border-color:var(--warn)}
+.btnrow{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.ctl{margin:6px 0 10px}
+.ctl-head{display:flex;justify-content:space-between;gap:8px;align-items:baseline}
+.ctl-head label{font-weight:600}
+.ctl-val{font-variant-numeric:tabular-nums;color:var(--accent);font-weight:600;white-space:nowrap}
+.ctl-row{display:flex;align-items:center;gap:6px}
+.ctl-row input[type=range]{flex:1;min-width:0;height:44px;accent-color:var(--accent);cursor:pointer}
+.pm{width:44px;height:44px;flex:0 0 44px;border:1px solid var(--border);border-radius:10px;background:var(--chip);cursor:pointer;font-size:1.2rem;font-weight:600}
+.sw{display:flex;align-items:center;gap:10px;min-height:44px;cursor:pointer;user-select:none}
+.sw input{width:22px;height:22px;accent-color:var(--accent);cursor:pointer}
+.mode-blk[hidden]{display:none}
+table.res{width:100%;border-collapse:collapse;font-size:.95rem}
+table.res td{padding:5px 4px;border-bottom:1px dashed var(--border);vertical-align:top}
+table.res td:first-child{color:var(--muted);width:42%}
+table.res td:last-child{font-variant-numeric:tabular-nums}
+.formula{background:var(--chip);border-left:4px solid var(--accent);border-radius:8px;padding:8px 10px;margin:8px 0;font-size:.95rem;overflow-x:auto}
+.frac{display:inline-flex;flex-direction:column;vertical-align:middle;text-align:center;margin:0 2px}
+.frac>span:first-child{border-bottom:1px solid currentColor;padding:0 3px}
+.frac>span:last-child{padding:0 3px}
+.ok{color:var(--ok);font-weight:600}.bad{color:var(--bad);font-weight:600}.warn-t{color:var(--warn);font-weight:600}
+.dtab-wrap{overflow-x:auto;margin-top:6px}
+table.dtab{width:100%;border-collapse:collapse;font-size:.88rem}
+table.dtab th,table.dtab td{border:1px solid var(--border);padding:4px 6px;text-align:center;white-space:nowrap}
+table.dtab th{background:var(--chip)}
+.empty{color:var(--muted);font-size:.88rem;padding:6px}
+/* Mission */
+.mis h3{margin-bottom:4px}
+.mis .obj{margin:4px 0 10px;padding-left:20px}
+.mis .step{display:flex;gap:10px;align-items:flex-start;padding:6px 0;border-bottom:1px dashed var(--border)}
+.mis .step input{width:22px;height:22px;margin-top:3px;flex:0 0 22px;accent-color:var(--accent);cursor:pointer}
+.mis .step label{cursor:pointer}
+.mis .step.done label{color:var(--muted);text-decoration:line-through}
+.q{border:1px solid var(--border);border-radius:12px;padding:10px;margin:10px 0;background:var(--accent-soft)}
+.q .qhead{font-weight:600;margin-bottom:6px}
+.q .qtag{display:inline-block;font-size:.78rem;padding:1px 8px;border-radius:99px;background:var(--accent);color:#fff;margin-right:6px}
+.q .opt{display:flex;gap:8px;align-items:center;min-height:44px;padding:2px 6px;border-radius:8px;cursor:pointer}
+.q .opt input{width:20px;height:20px;accent-color:var(--accent)}
+.q .opt.correct{outline:2px solid var(--ok)}
+.q .ans{margin-top:8px;padding:8px;border-radius:8px;background:var(--card)}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--text);color:var(--bg);padding:10px 16px;border-radius:10px;z-index:50;opacity:0;transition:opacity .25s;pointer-events:none;max-width:90vw}
+.toast.show{opacity:1}
+footer{text-align:center;padding:18px;color:var(--muted);font-size:.85rem}
+footer button{min-width:44px;min-height:44px;border:1px solid var(--border);border-radius:10px;background:var(--chip);cursor:pointer}
+#selftest{position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:60;display:flex;align-items:flex-start;justify-content:center;padding:20px;overflow:auto}
+#selftest[hidden]{display:none}
+#selftest .box{background:var(--card);border-radius:14px;padding:16px;max-width:980px;width:100%}
+#selftest table{width:100%;border-collapse:collapse;font-size:.88rem}
+#selftest td,#selftest th{border:1px solid var(--border);padding:4px 6px;text-align:left}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+</style>
+</head>
+<body>
+<header class="hdr">
+  <h1>⚛️ ห้องปฏิบัติการเสมือนจริง เรื่อง ฟิสิกส์อะตอม (ฟิสิกส์ ม.6)</h1>
+  <button class="hbtn" id="btn-sound" aria-pressed="false">🔊 เสียงเอฟเฟกต์</button>
+  <button class="hbtn" id="btn-big" aria-pressed="false">🔍 ตัวอักษรใหญ่ (ฉายจอ)</button>
+  <button class="hbtn" id="btn-theme" aria-pressed="false">🌙 Dark mode</button>
+</header>
+<nav class="tabwrap" id="tabwrap">
+  <div class="tabbar" id="tabbar" role="tablist">
+    <button class="tab" role="tab" data-tab="t1" aria-selected="true">① พลังค์และแบบจำลองอะตอมของโบร์<span class="prog" id="prog-t1">0/3</span></button>
+    <button class="tab" role="tab" data-tab="t2" aria-selected="false">② ปรากฏการณ์โฟโตอิเล็กทริก<span class="prog" id="prog-t2">0/3</span></button>
+    <button class="tab" role="tab" data-tab="t3" aria-selected="false">③ ทวิภาวะของคลื่นและอนุภาค<span class="prog" id="prog-t3">0/3</span></button>
+  </div>
+</nav>
+<main id="main">
+  <!-- แท็บ 1 -->
+  <section class="pane" id="pane-t1" data-tab="t1" role="tabpanel">
+    <div class="layout">
+      <div class="col-sim card">
+        <div class="simbar"><div id="t1-modes"></div>
+          <div class="grp"><button class="btn" id="t1-pause">⏸ หยุดภาพ</button><button class="btn" id="t1-reset">⟲ รีเซ็ต</button></div></div>
+        <canvas class="cv cv-sim" id="t1-sim" aria-label="ภาพจำลองแท็บ 1"></canvas>
+        <p class="scale-note">ความเร็วและขนาดในภาพปรับสเกลเพื่อให้สังเกตได้ — ตัวเลขเป็นค่าจริงตามสูตร</p>
+        <canvas class="cv cv-graph" id="t1-graph" aria-label="กราฟแท็บ 1"></canvas>
+        <p class="note" id="t1-note"></p>
+      </div>
+      <div class="col-side" data-sub="ctrl">
+        <div class="subtabs"><button data-sub="ctrl" aria-pressed="true">ควบคุม</button><button data-sub="mis" aria-pressed="false">ภารกิจ</button></div>
+        <div class="card panel-ctrl"><h3>แผงควบคุม</h3><div id="t1-ctrl"></div></div>
+        <div class="card panel-ctrl"><h3>ผลการคำนวณ</h3><div id="t1-res"></div><div id="t1-table"></div></div>
+        <div class="card panel-mis mis" id="t1-mis"></div>
+      </div>
+    </div>
+  </section>
+  <!-- แท็บ 2 -->
+  <section class="pane" id="pane-t2" data-tab="t2" role="tabpanel" hidden>
+    <div class="layout">
+      <div class="col-sim card">
+        <div class="simbar"><div id="t2-modes"></div>
+          <div class="grp"><button class="btn" id="t2-pause">⏸ หยุดภาพ</button><button class="btn" id="t2-reset">⟲ รีเซ็ต</button></div></div>
+        <canvas class="cv cv-sim" id="t2-sim" aria-label="ภาพจำลองแท็บ 2"></canvas>
+        <p class="scale-note">ความเร็วและขนาดในภาพปรับสเกลเพื่อให้สังเกตได้ — ตัวเลขเป็นค่าจริงตามสูตร</p>
+        <canvas class="cv cv-graph" id="t2-graph" aria-label="กราฟแท็บ 2"></canvas>
+        <p class="note" id="t2-note"></p>
+      </div>
+      <div class="col-side" data-sub="ctrl">
+        <div class="subtabs"><button data-sub="ctrl" aria-pressed="true">ควบคุม</button><button data-sub="mis" aria-pressed="false">ภารกิจ</button></div>
+        <div class="card panel-ctrl"><h3>แผงควบคุม</h3><div id="t2-ctrl"></div></div>
+        <div class="card panel-ctrl"><h3>ผลการคำนวณ</h3><div id="t2-res"></div><div id="t2-table"></div></div>
+        <div class="card panel-mis mis" id="t2-mis"></div>
+      </div>
+    </div>
+  </section>
+  <!-- แท็บ 3 -->
+  <section class="pane" id="pane-t3" data-tab="t3" role="tabpanel" hidden>
+    <div class="layout">
+      <div class="col-sim card">
+        <div class="simbar"><div id="t3-modes"></div>
+          <div class="grp"><button class="btn" id="t3-pause">⏸ หยุดภาพ</button><button class="btn" id="t3-reset">⟲ รีเซ็ต</button></div></div>
+        <canvas class="cv cv-sim" id="t3-sim" aria-label="ภาพจำลองแท็บ 3"></canvas>
+        <p class="scale-note">ความเร็วและขนาดในภาพปรับสเกลเพื่อให้สังเกตได้ — ตัวเลขเป็นค่าจริงตามสูตร</p>
+        <canvas class="cv cv-graph" id="t3-graph" aria-label="กราฟแท็บ 3"></canvas>
+        <p class="note" id="t3-note"></p>
+      </div>
+      <div class="col-side" data-sub="ctrl">
+        <div class="subtabs"><button data-sub="ctrl" aria-pressed="true">ควบคุม</button><button data-sub="mis" aria-pressed="false">ภารกิจ</button></div>
+        <div class="card panel-ctrl"><h3>แผงควบคุม</h3><div id="t3-ctrl"></div></div>
+        <div class="card panel-ctrl"><h3>ผลการคำนวณ</h3><div id="t3-res"></div><div id="t3-table"></div></div>
+        <div class="card panel-mis mis" id="t3-mis"></div>
+      </div>
+    </div>
+  </section>
+</main>
+<footer>ห้องปฏิบัติการเสมือนจริง ฟิสิกส์อะตอม ม.6 · ค่าคงที่ตามหนังสือเรียน สสวท. · <button id="btn-selftest" title="ชุดทดสอบตัวเอง">🧪</button></footer>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<div id="selftest" hidden><div class="box"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><h2>🧪 ชุดทดสอบตัวเอง</h2><button class="btn" id="st-close">✕ ปิด</button></div><div id="st-body"></div></div></div>
+
+<script>
+'use strict';
+/* ================= AtomUtils: ค่าคงที่ + ฟังก์ชันคำนวณล้วน ================= */
+const AtomUtils = (() => {
+  const CONST = {
+    h: 6.626e-34, hEV: 4.136e-15, hc: 1240, c: 3.00e8, e: 1.602e-19,
+    me: 9.11e-31, mp: 1.673e-27, a0: 0.0529, E1: -13.6,
+    metals: {
+      Na: { sym: 'Na', name: 'โซเดียม', phi: 2.28 },
+      Zn: { sym: 'Zn', name: 'สังกะสี', phi: 4.30 },
+      Cu: { sym: 'Cu', name: 'ทองแดง', phi: 4.70 }
+    }
+  };
+  const LAM_MIN_NM = 1e-6;           // λ ≥ 10⁻¹⁵ m
+  const EPS = 1e-30;
+  // E = hc/λ (eV) เมื่อ λ เป็น nm
+  const photonEnergyEV = lamNm => CONST.hc / Math.max(lamNm, LAM_MIN_NM);
+  // f = c/λ
+  const freqFromLambda = lamNm => CONST.c / (Math.max(lamNm, LAM_MIN_NM) * 1e-9);
+  // K_max = hf − φ (ค่าลบ = ไม่เกิดโฟโตอิเล็กตรอน)
+  const kMax = (f, phi) => CONST.hEV * Math.max(f, 0) - phi;
+  // eV_s = K_max → V_s (V) หรือ null ถ้าไม่เกิด
+  const stoppingVoltage = (f, phi) => { const k = kMax(f, phi); return k > 0 ? k : null; };
+  // ผลโฟโตอิเล็กทริกจาก λ (nm): ความเข้มไม่อยู่ในสูตร K_max
+  const photoelectric = (lamNm, phi, intensity = 100) => {
+    const E = photonEnergyEV(lamNm), K = E - phi, emits = K > 0;
+    return { E, K: emits ? K : null, emits, f: freqFromLambda(lamNm), f0: phi / CONST.hEV, lam0: CONST.hc / phi,
+             Vs: emits ? K : null, rate: emits ? intensity / 100 : 0 };
+  };
+  // แบบจำลองแบบง่าย: I = I_sat เมื่อ V ≥ 0 ; I = I_sat·max(0, 1 − |V|/V_s) เมื่อ V < 0
+  const photoCurrent = (V, Vs, Isat) => {
+    if (!(Isat > 0) || !(Vs > 0)) return 0;
+    if (V >= 0) return Isat;
+    return Isat * Math.max(0, 1 - Math.abs(V) / Math.max(Vs, 1e-9));
+  };
+  // E_n = −13.6/n² eV
+  const bohrEnergy = n => CONST.E1 / (Math.max(1, n) ** 2);
+  // r_n = n² a₀ (nm)
+  const bohrRadius = n => Math.max(1, n) ** 2 * CONST.a0;
+  const transitionEnergy = (ni, nf) => bohrEnergy(ni) - bohrEnergy(nf);
+  // λ = 1240/|ΔE| nm ; null เมื่อไม่มีการเปลี่ยนระดับ
+  const transitionWavelength = (ni, nf) => {
+    if (ni === nf) return null;
+    const dE = Math.abs(transitionEnergy(ni, nf));
+    return dE > 1e-12 ? CONST.hc / dE : null;
+  };
+  const ionizationEnergy = n => -bohrEnergy(n);
+  // E = nhf (eV)
+  const planckE = (n, f) => n * CONST.hEV * f;
+  // λ = h/p
+  const debroglieWavelength = p => CONST.h / Math.max(p, EPS * 1e-10);
+  const momentumFromV = (m, V) => Math.sqrt(2 * m * CONST.e * Math.max(V, 0));
+  // λ = h/√(2 m e V)
+  const particleWavelengthFromV = (m, V) => debroglieWavelength(momentumFromV(m, Math.max(V, 1e-9)));
+  const electronWavelengthFromV = V => particleWavelengthFromV(CONST.me, V);
+  const photonMomentum = lamM => CONST.h / Math.max(lamM, 1e-15);
+  // Δy = λL/d
+  const fringeSpacing = (lamM, dM, LM) => Math.max(lamM, 1e-15) * LM / Math.max(dM, 1e-12);
+  // I(y) ∝ cos²(π d y / λL)
+  const fringeIntensity = (y, lamM, dM, LM) => Math.cos(Math.PI * dM * y / (Math.max(lamM, 1e-15) * LM)) ** 2;
+  const seriesName = nLow => ({ 1: 'Lyman', 2: 'Balmer', 3: 'Paschen', 4: 'Brackett', 5: 'Pfund' })[nLow] || '—';
+  const seriesRegion = nLow => ({ 1: 'อัลตราไวโอเลต', 2: 'แสงที่มองเห็นได้', 3: 'อินฟราเรด', 4: 'อินฟราเรด', 5: 'อินฟราเรด' })[nLow] || '—';
+  const colorName = nm => nm < 380 ? '' : nm < 450 ? 'ม่วง' : nm < 495 ? 'น้ำเงิน–ฟ้า' : nm < 570 ? 'เขียว' : nm < 590 ? 'เหลือง' : nm < 620 ? 'ส้ม' : nm <= 750 ? 'แดง' : '';
+  const lightType = nm => !Number.isFinite(nm) ? '—' : nm < 380 ? 'อัลตราไวโอเลต (UV)' : nm <= 750 ? `แสงที่มองเห็นได้ (สี${colorName(nm)})` : 'อินฟราเรด (IR)';
+  const lamColor = nm => {
+    if (!(nm >= 380 && nm <= 750)) return null;
+    let r, g, b;
+    if (nm < 440) { r = -(nm - 440) / 60; g = 0; b = 1; }
+    else if (nm < 490) { r = 0; g = (nm - 440) / 50; b = 1; }
+    else if (nm < 510) { r = 0; g = 1; b = -(nm - 510) / 20; }
+    else if (nm < 580) { r = (nm - 510) / 70; g = 1; b = 0; }
+    else if (nm < 645) { r = 1; g = -(nm - 645) / 65; b = 0; }
+    else { r = 1; g = 0; b = 0; }
+    const k = nm < 420 ? 0.35 + 0.65 * (nm - 380) / 40 : nm > 700 ? 0.35 + 0.65 * (750 - nm) / 50 : 1;
+    const c = v => Math.round(255 * Math.pow(Math.max(0, v * k), 0.8));
+    return `rgb(${c(r)},${c(g)},${c(b)})`;
+  };
+
+  /* ---------- การจัดรูปแบบตัวเลข ---------- */
+  const SUP = { '0': '⁰', '1': '¹', '2': '²', '3': '³', '4': '⁴', '5': '⁵', '6': '⁶', '7': '⁷', '8': '⁸', '9': '⁹', '-': '⁻' };
+  const supTxt = n => String(n).split('').map(c => SUP[c] || c).join('');
+  const minus = s => String(s).replace(/-/g, '−');
+  const dpAuto = a => a >= 100 ? 0 : a >= 10 ? 1 : 2;
+  const fmtNum = (x, dp) => {
+    if (!Number.isFinite(x)) return '—';
+    let s = x.toFixed(dp);
+    if (/^-0(\.0+)?$/.test(s)) s = s.slice(1);
+    return minus(s);
+  };
+  const PREFIX = [[1e6, 'M'], [1e3, 'k'], [1, ''], [1e-3, 'm'], [1e-6, 'μ'], [1e-9, 'n'], [1e-12, 'p']];
+  // fmt(x, unit, {dp, prefix, sci, zeroTiny, txt}) → HTML (หรือ Unicode เมื่อ txt:true)
+  function fmt(x, unit = '', opt = {}) {
+    const u = unit ? ' ' + unit : '';
+    if (!Number.isFinite(x)) return '—';
+    const a = Math.abs(x);
+    if (x === 0) return fmtNum(0, opt.dp ?? 2) + u;
+    if (opt.zeroTiny !== false && a < 1e-15) return '≈ 0' + u;
+    const usePrefix = opt.prefix ?? (unit === 'A');
+    if (usePrefix) {
+      for (const [f, p] of PREFIX) {
+        if (a >= f * 0.9995) { const v = x / f; return fmtNum(v, opt.dp ?? dpAuto(Math.abs(v))) + ' ' + p + unit; }
+      }
+    }
+    const sci = opt.sci ?? (a < 1e-3 || a > 1e4);
+    if (sci) {
+      const dp = opt.dp ?? 2;
+      let e = Math.floor(Math.log10(a)), m = x / Math.pow(10, e);
+      if (Math.abs(+m.toFixed(dp)) >= 10) { m /= 10; e += 1; }
+      const ms = fmtNum(m, dp);
+      return opt.txt ? `${ms}×10${supTxt(e)}${u}` : `${ms}×10<sup>${minus(e)}</sup>${u}`;
+    }
+    return fmtNum(x, opt.dp ?? dpAuto(a)) + u;
+  }
+  const fmtT = (x, unit = '', opt = {}) => fmt(x, unit, Object.assign({}, opt, { txt: true }));
+  const frac = (a, b) => `<span class="frac"><span>${a}</span><span>${b}</span></span>`;
+
+  return { CONST, photonEnergyEV, freqFromLambda, kMax, stoppingVoltage, photoelectric, photoCurrent,
+    bohrEnergy, bohrRadius, transitionEnergy, transitionWavelength, ionizationEnergy, planckE,
+    debroglieWavelength, momentumFromV, particleWavelengthFromV, electronWavelengthFromV, photonMomentum,
+    fringeSpacing, fringeIntensity, seriesName, seriesRegion, lightType, colorName, lamColor,
+    fmt, fmtT, fmtNum, supTxt, minus, frac };
+})();
+
+/* ================= Stats ================= */
+const Stats = {
+  // การถดถอยเชิงเส้น y = slope·x + intercept
+  linreg(xs, ys) {
+    const n = Math.min(xs.length, ys.length);
+    if (n < 2) return null;
+    let sx = 0, sy = 0; for (let i = 0; i < n; i++) { sx += xs[i]; sy += ys[i]; }
+    const mx = sx / n, my = sy / n;
+    let sxx = 0, sxy = 0, syy = 0;
+    for (let i = 0; i < n; i++) { const dx = xs[i] - mx, dy = ys[i] - my; sxx += dx * dx; sxy += dx * dy; syy += dy * dy; }
+    if (!(sxx > 0) || !Number.isFinite(sxx)) return null;
+    const slope = sxy / sxx, intercept = my - slope * mx;
+    const r2 = syy > 0 ? (sxy * sxy) / (sxx * syy) : 1;
+    return Number.isFinite(slope) ? { slope, intercept, r2, n } : null;
+  }
+};
+
+/* ================= ธีม ตัวช่วย Canvas ================= */
+const $ = s => document.querySelector(s);
+let FS = 1;
+const THEME = {};
+function readTheme() {
+  const cs = getComputedStyle(document.documentElement);
+  ['bg', 'card', 'text', 'muted', 'border', 'accent', 'cv-bg', 'grid', 'axis', 'level', 'ok', 'bad', 'warn', 'chip'].forEach(k => {
+    THEME[k.replace('-', '')] = cs.getPropertyValue('--' + k).trim();
+  });
+}
+const COL = { photon: '#7C3AED', electron: '#0284C7', absorb: '#15803D', anode: '#DC2626', cathode: '#2563EB', metal: '#A8B0BC', metalDark: '#6B7280', uvir: '#6B7280', nucleus: '#DC2626' };
+const font = (px, bold) => `${bold ? '600 ' : ''}${Math.round(px * FS)}px Sarabun, Tahoma, system-ui, sans-serif`;
+const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+const lerp = (a, b, t) => a + (b - a) * t;
+
+class CanvasView {
+  constructor(canvas) {
+    this.c = canvas; this.ctx = canvas.getContext('2d'); this.w = 0; this.h = 0; this.dpr = 1;
+    this.hover = null; this.focusId = null;
+    this.ro = new ResizeObserver(() => this.resize()); this.ro.observe(canvas); this.resize();
+  }
+  resize() {
+    const r = this.c.getBoundingClientRect();
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    const w = Math.max(1, Math.round(r.width)), h = Math.max(1, Math.round(r.height));
+    if (w === this.w && h === this.h && dpr === this.dpr) return;
+    this.w = w; this.h = h; this.dpr = dpr;
+    this.c.width = Math.round(w * dpr); this.c.height = Math.round(h * dpr);
+  }
+  begin() {
+    const ctx = this.ctx;
+    ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
+    ctx.clearRect(0, 0, this.w, this.h);
+    ctx.fillStyle = THEME.cvbg; ctx.fillRect(0, 0, this.w, this.h);
+    ctx.textBaseline = 'middle'; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    return ctx;
+  }
+  get visible() { return this.w > 2 && this.h > 2; }
+}
+
+const Draw = {
+  rr(ctx, x, y, w, h, r) { ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); },
+  arrow(ctx, x1, y1, x2, y2, o = {}) {
+    const color = o.color || THEME.text, w = o.w || 2, head = (o.head || 9) * FS;
+    const ang = Math.atan2(y2 - y1, x2 - x1);
+    ctx.save(); ctx.strokeStyle = color; ctx.fillStyle = color; ctx.lineWidth = w;
+    if (o.dash) ctx.setLineDash(o.dash);
+    ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2 - Math.cos(ang) * head * 0.6, y2 - Math.sin(ang) * head * 0.6); ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.beginPath(); ctx.moveTo(x2, y2);
+    ctx.lineTo(x2 - head * Math.cos(ang - 0.4), y2 - head * Math.sin(ang - 0.4));
+    ctx.lineTo(x2 - head * Math.cos(ang + 0.4), y2 - head * Math.sin(ang + 0.4));
+    ctx.closePath(); ctx.fill();
+    if (o.both) {
+      ctx.beginPath(); ctx.moveTo(x1, y1);
+      ctx.lineTo(x1 + head * Math.cos(ang - 0.4), y1 + head * Math.sin(ang - 0.4));
+      ctx.lineTo(x1 + head * Math.cos(ang + 0.4), y1 + head * Math.sin(ang + 0.4));
+      ctx.closePath(); ctx.fill();
+    }
+    ctx.restore();
+  },
+  electron(ctx, x, y, r = 7) {
+    r *= FS;
+    ctx.save(); ctx.fillStyle = COL.electron; ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill();
+    ctx.strokeStyle = '#fff'; ctx.lineWidth = Math.max(1.5, r * 0.28);
+    ctx.beginPath(); ctx.moveTo(x - r * 0.5, y); ctx.lineTo(x + r * 0.5, y); ctx.stroke(); ctx.restore();
+  },
+  // โฟตอน: ลูกคลื่น + γ + ลูกศรทิศ
+  photon(ctx, x, y, ang, color, o = {}) {
+    const len = (o.len || 30) * FS, amp = (o.amp || 4.5) * FS, waves = o.waves || 3, ph = o.phase || 0;
+    const col = color || COL.photon;
+    ctx.save(); ctx.translate(x, y); ctx.rotate(ang);
+    ctx.strokeStyle = col; ctx.lineWidth = 2.2; if (o.dash) ctx.setLineDash(o.dash);
+    ctx.beginPath();
+    for (let i = 0; i <= 40; i++) {
+      const t = i / 40, xx = -len + t * len, env = Math.sin(Math.PI * t);
+      const yy = amp * env * Math.sin(2 * Math.PI * waves * t + ph);
+      i ? ctx.lineTo(xx, yy) : ctx.moveTo(xx, yy);
+    }
+    ctx.stroke(); ctx.setLineDash([]);
+    ctx.fillStyle = col; ctx.beginPath(); ctx.moveTo(6 * FS, 0); ctx.lineTo(-1, -4 * FS); ctx.lineTo(-1, 4 * FS); ctx.closePath(); ctx.fill();
+    ctx.restore();
+    if (o.label !== false) { ctx.save(); ctx.fillStyle = col; ctx.font = font(13, true); ctx.textAlign = 'center'; ctx.fillText('γ', x - Math.cos(ang) * len * 0.5 - Math.sin(ang) * 12 * FS, y - Math.sin(ang) * len * 0.5 + Math.cos(ang) * -12 * FS); ctx.restore(); }
+  },
+  text(ctx, s, x, y, o = {}) {
+    ctx.save(); ctx.font = font(o.size || 12, o.bold); ctx.textAlign = o.align || 'left'; ctx.textBaseline = o.base || 'middle';
+    if (o.bg) {
+      const m = ctx.measureText(s), w = m.width + 8, h = (o.size || 12) * FS + 6;
+      let bx = o.align === 'center' ? x - w / 2 : o.align === 'right' ? x - w + 4 : x - 4;
+      ctx.fillStyle = o.bg; Draw.rr(ctx, bx, y - h / 2, w, h, 5); ctx.fill();
+    }
+    ctx.fillStyle = o.color || THEME.text; ctx.fillText(s, x, y); ctx.restore();
+  },
+  glow(ctx, on, fn) { ctx.save(); if (on) { ctx.shadowColor = THEME.accent; ctx.shadowBlur = 14; } fn(); ctx.restore(); },
+  focusRing(ctx, x, y, w, h) { ctx.save(); ctx.strokeStyle = THEME.accent; ctx.lineWidth = 2; ctx.setLineDash([4, 3]); Draw.rr(ctx, x, y, w, h, 6); ctx.stroke(); ctx.restore(); }
+};
+
+/* ================= Graph2D ================= */
+const Graph2D = {
+  niceStep(range, target) { const raw = Math.abs(range) / target; if (!(raw > 0)) return 1; const p = Math.pow(10, Math.floor(Math.log10(raw))); const m = raw / p; return (m < 1.5 ? 1 : m < 3 ? 2 : m < 7 ? 5 : 10) * p; },
+  tick(v) { const s = (+v.toPrecision(6)).toString(); return AtomUtils.minus(s); },
+  draw(ctx, R, cfg) {
+    const L = R.x + (cfg.padL ?? 58) * FS, Rt = R.x + R.w - (cfg.padR ?? 14), T = R.y + (cfg.padT ?? 14), B = R.y + R.h - (cfg.padB ?? 40) * FS;
+    const [x0, x1] = cfg.xr, [y0, y1] = cfg.yr;
+    const X = v => L + (v - x0) / (x1 - x0) * (Rt - L), Y = v => B - (v - y0) / (y1 - y0) * (B - T);
+    const g = { X, Y, L, R: Rt, T, B, invX: px => x0 + (px - L) / (Rt - L) * (x1 - x0), invY: py => y0 + (B - py) / (B - T) * (y1 - y0) };
+    ctx.save();
+    ctx.font = font(11); ctx.lineWidth = 1;
+    const xs = cfg.xStep || Graph2D.niceStep(x1 - x0, R.w < 420 ? 4 : 7), ys = cfg.yStep || Graph2D.niceStep(y1 - y0, 5);
+    ctx.fillStyle = THEME.muted; ctx.strokeStyle = THEME.grid;
+    ctx.textAlign = 'center'; ctx.textBaseline = 'top';
+    for (let v = Math.ceil(x0 / xs - 1e-9) * xs; v <= x1 + xs * 1e-6; v += xs) {
+      const px = X(v); ctx.beginPath(); ctx.moveTo(px, T); ctx.lineTo(px, B); ctx.stroke();
+      ctx.fillText(cfg.xFmt ? cfg.xFmt(v) : Graph2D.tick(v), px, B + 4);
+    }
+    ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
+    for (let v = Math.ceil(y0 / ys - 1e-9) * ys; v <= y1 + ys * 1e-6; v += ys) {
+      const py = Y(v); ctx.beginPath(); ctx.moveTo(L, py); ctx.lineTo(Rt, py); ctx.stroke();
+      ctx.fillText(cfg.yFmt ? cfg.yFmt(v) : Graph2D.tick(v), L - 5, py);
+    }
+    ctx.strokeStyle = THEME.axis; ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.moveTo(L, T); ctx.lineTo(L, B); ctx.lineTo(Rt, B); ctx.stroke();
+    if (y0 < 0 && y1 > 0) { ctx.beginPath(); ctx.moveTo(L, Y(0)); ctx.lineTo(Rt, Y(0)); ctx.stroke(); }
+    if (x0 < 0 && x1 > 0 && !cfg.noZeroX) { ctx.beginPath(); ctx.moveTo(X(0), T); ctx.lineTo(X(0), B); ctx.stroke(); }
+    ctx.fillStyle = THEME.text; ctx.font = font(12, true);
+    ctx.textAlign = 'center'; ctx.textBaseline = 'bottom'; ctx.fillText(cfg.xl || '', (L + Rt) / 2, R.y + R.h - 2);
+    ctx.save(); ctx.translate(R.x + 12 * FS, (T + B) / 2); ctx.rotate(-Math.PI / 2); ctx.textBaseline = 'middle'; ctx.fillText(cfg.yl || '', 0, 0); ctx.restore();
+    // พื้นที่พล็อต
+    ctx.beginPath(); ctx.rect(L, T - 2, Rt - L, B - T + 4); ctx.clip();
+    for (const it of (cfg.items || [])) Graph2D.item(ctx, g, it, cfg);
+    ctx.restore();
+    // ป้ายที่อยู่นอก clip
+    for (const it of (cfg.items || [])) if (it.label && (it.k === 'dot' || it.k === 'vline' || it.k === 'text')) Graph2D.label(ctx, g, it);
+    return g;
+  },
+  item(ctx, g, it, cfg) {
+    const { X, Y } = g;
+    ctx.save(); ctx.strokeStyle = it.color || THEME.accent; ctx.fillStyle = it.color || THEME.accent; ctx.lineWidth = it.w || 2;
+    if (it.dash) ctx.setLineDash(it.dash);
+    if (it.k === 'fn') {
+      const a = it.from ?? cfg.xr[0], b = it.to ?? cfg.xr[1], n = it.n || 200;
+      ctx.beginPath(); let started = false;
+      for (let i = 0; i <= n; i++) { const x = a + (b - a) * i / n, y = it.f(x); if (!Number.isFinite(y)) { started = false; continue; } started ? ctx.lineTo(X(x), Y(y)) : ctx.moveTo(X(x), Y(y)); started = true; }
+      ctx.stroke();
+    } else if (it.k === 'poly') {
+      ctx.beginPath(); it.pts.forEach((p, i) => i ? ctx.lineTo(X(p[0]), Y(p[1])) : ctx.moveTo(X(p[0]), Y(p[1]))); ctx.stroke();
+    } else if (it.k === 'pts') {
+      const r = (it.r || 5) * FS;
+      for (const p of it.pts) {
+        const x = X(p[0]), y = Y(p[1]); ctx.beginPath();
+        if (it.shape === 'square') ctx.rect(x - r, y - r, 2 * r, 2 * r);
+        else if (it.shape === 'diamond') { ctx.moveTo(x, y - r * 1.3); ctx.lineTo(x + r * 1.3, y); ctx.lineTo(x, y + r * 1.3); ctx.lineTo(x - r * 1.3, y); ctx.closePath(); }
+        else ctx.arc(x, y, r, 0, 7);
+        if (it.hollow) { ctx.lineWidth = 2; ctx.stroke(); } else { ctx.fill(); ctx.strokeStyle = THEME.cvbg; ctx.lineWidth = 1; ctx.stroke(); }
+      }
+    } else if (it.k === 'bars') {
+      const bw = Math.abs(X(it.bw) - X(0));
+      ctx.globalAlpha = it.alpha ?? 0.55;
+      for (const p of it.pts) { const y = Y(p[1]), y0 = Y(it.base ?? 0); ctx.fillRect(X(p[0]) - bw / 2, Math.min(y, y0), Math.max(1, bw - 1), Math.abs(y0 - y)); }
+    } else if (it.k === 'vline') {
+      ctx.beginPath(); ctx.moveTo(X(it.x), g.T); ctx.lineTo(X(it.x), g.B); ctx.stroke();
+    } else if (it.k === 'hline') {
+      ctx.beginPath(); ctx.moveTo(g.L, Y(it.y)); ctx.lineTo(g.R, Y(it.y)); ctx.stroke();
+    } else if (it.k === 'dot') {
+      const r = (it.r || 6) * FS; ctx.setLineDash([]);
+      if (it.ring) { ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(X(it.x), Y(it.y), r + 4, 0, 7); ctx.stroke(); }
+      ctx.beginPath(); ctx.arc(X(it.x), Y(it.y), r, 0, 7); it.hollow ? (ctx.lineWidth = 2.5, ctx.stroke()) : ctx.fill();
+    } else if (it.k === 'shade') {
+      ctx.globalAlpha = it.alpha ?? 0.12; ctx.fillRect(X(it.x0), g.T, X(it.x1) - X(it.x0), g.B - g.T);
+    }
+    ctx.restore();
+  },
+  label(ctx, g, it) {
+    let x, y;
+    if (it.k === 'vline') { x = g.X(it.x); y = g.T + 10 * FS; }
+    else { x = g.X(it.x); y = g.Y(it.y); }
+    const dx = it.dx ?? 8, dy = it.dy ?? -12;
+    let lx = x + dx * FS, align = it.align || 'left';
+    ctx.save(); ctx.font = font(11, true);
+    const w = ctx.measureText(it.label).width;
+    if (align === 'left' && lx + w > g.R) { align = 'right'; lx = x - dx * FS; }
+    ctx.restore();
+    Draw.text(ctx, it.label, lx, clamp(y + dy * FS, g.T + 6, g.B - 6), { color: it.lcolor || it.color || THEME.text, bold: true, size: 11, align, bg: THEME.cvbg });
+  }
+};
+
+/* ================= ClickAudio ================= */
+const ClickAudio = {
+  on: false, ctx: null, last: 0,
+  setOn(v) {
+    this.on = v;
+    if (v && !this.ctx) { try { this.ctx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { this.on = false; } }
+    if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume().catch(() => {});
+  },
+  tone(freq, dur = 0.06, type = 'sine', vol = 0.06) {
+    if (!this.on || !this.ctx) return;
+    const t = this.ctx.currentTime; if (t - this.last < 0.07) return; this.last = t;
+    const d = Math.min(dur, 0.15);
+    try {
+      const o = this.ctx.createOscillator(), g = this.ctx.createGain();
+      o.type = type; o.frequency.value = freq;
+      g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + d);
+      o.connect(g).connect(this.ctx.destination); o.start(t); o.stop(t + d);
+    } catch (e) { }
+  },
+  click() { this.tone(1200, 0.035, 'square', 0.03); },
+  hit() { this.tone(700, 0.08, 'sine', 0.05); },
+  emit() { this.tone(980, 0.13, 'triangle', 0.07); }
+};
+
+/* ================= Pointer: hit-test / ลาก / คีย์บอร์ด ================= */
+const Pointer = {
+  attach(cv, H) {
+    const c = cv.c; c.tabIndex = 0; c.setAttribute('role', 'application');
+    let drag = null;
+    const pos = e => { const r = c.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
+    c.addEventListener('pointerdown', e => {
+      const [x, y] = pos(e); const id = H.hit ? H.hit(x, y) : null;
+      if (id == null) return;
+      drag = { id }; try { c.setPointerCapture(e.pointerId); } catch (_) { }
+      if (H.cursor && H.cursor(id) === 'grab') c.style.cursor = 'grabbing';
+      H.down && H.down(id, x, y); ClickAudio.click(); e.preventDefault();
+    });
+    c.addEventListener('pointermove', e => {
+      const [x, y] = pos(e);
+      if (drag) { H.move && H.move(drag.id, x, y); return; }
+      const id = H.hit ? H.hit(x, y) : null; cv.hover = id;
+      c.style.cursor = id == null ? 'default' : (H.cursor ? H.cursor(id) : 'pointer');
+    });
+    const end = e => { if (!drag) return; const [x, y] = pos(e); const d = drag; drag = null; H.up && H.up(d.id, x, y); c.style.cursor = 'default'; };
+    c.addEventListener('pointerup', end);
+    c.addEventListener('pointercancel', () => { drag = null; H.cancel && H.cancel(); });
+    c.addEventListener('pointerleave', () => { if (!drag) cv.hover = null; });
+    c.addEventListener('keydown', e => {
+      const ids = H.focusables ? H.focusables() : [];
+      if (e.key === 'Tab' && ids.length) {
+        const i = ids.indexOf(cv.focusId), ni = e.shiftKey ? (i < 0 ? -1 : i - 1) : i + 1;
+        if (ni >= 0 && ni < ids.length) { cv.focusId = ids[ni]; e.preventDefault(); return; }
+        cv.focusId = null; return;
+      }
+      if ((e.key === 'Enter' || e.key === ' ') && H.activate) { if (H.activate(cv.focusId) !== false) { e.preventDefault(); ClickAudio.click(); } return; }
+      if (H.key && H.key(e.key, cv.focusId)) e.preventDefault();
+    });
+    c.addEventListener('blur', () => { cv.focusId = null; });
+  }
+};
+
+/* ================= UI ================= */
+const UI = {
+  el(tag, cls, html) { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; },
+  decimals(step) { const s = String(step); return s.includes('.') ? s.split('.')[1].length : 0; },
+  _uid: 0,
+  slider(parent, o) {
+    const wrap = UI.el('div', 'ctl'), head = UI.el('div', 'ctl-head'), lab = UI.el('label', '', o.label), out = UI.el('output', 'ctl-val');
+    const row = UI.el('div', 'ctl-row'), bm = UI.el('button', 'pm', '−'), bp = UI.el('button', 'pm', '+');
+    const r = document.createElement('input'); r.type = 'range'; r.min = o.min; r.max = o.max; r.step = o.step; r.value = o.value;
+    r.id = o.id || ('sl' + (++UI._uid)); lab.htmlFor = r.id;
+    bm.setAttribute('aria-label', 'ลดค่า'); bp.setAttribute('aria-label', 'เพิ่มค่า'); bm.type = bp.type = 'button';
+    const dec = o.dp ?? UI.decimals(o.step);
+    let min = +o.min, max = +o.max;
+    const snap = v => clamp(+(Math.round((v - min) / o.step) * o.step + min).toFixed(dec), min, max);
+    const show = v => { out.innerHTML = o.fmt ? o.fmt(v) : `${AtomUtils.fmtNum(v, dec)}${o.unit ? ' ' + o.unit : ''}`; r.setAttribute('aria-valuetext', out.textContent); };
+    const api = {
+      el: wrap, input: r, get: () => +r.value,
+      set(v, silent) { v = snap(v); r.value = v; show(+r.value); if (!silent && o.onChange) o.onChange(+r.value); },
+      setRange(a, b) { min = a; max = b; r.min = a; r.max = b; api.set(+r.value, true); },
+      refresh() { show(+r.value); }
+    };
+    r.addEventListener('input', () => { show(+r.value); o.onChange && o.onChange(+r.value); });
+    bm.onclick = () => { api.set(+r.value - o.step); ClickAudio.click(); };
+    bp.onclick = () => { api.set(+r.value + o.step); ClickAudio.click(); };
+    head.append(lab, out); row.append(bm, r, bp); wrap.append(head, row); parent.appendChild(wrap);
+    show(+o.value); return api;
+  },
+  toggle(parent, o) {
+    const lab = UI.el('label', 'sw'), inp = document.createElement('input'); inp.type = 'checkbox'; inp.checked = !!o.value;
+    lab.append(inp, UI.el('span', '', o.label)); parent.appendChild(lab);
+    inp.addEventListener('change', () => { ClickAudio.click(); o.onChange && o.onChange(inp.checked); });
+    return { el: lab, get: () => inp.checked, set(v) { inp.checked = !!v; } };
+  },
+  segmented(parent, o) {
+    const box = UI.el('div', 'seg'); box.setAttribute('role', 'group'); if (o.aria) box.setAttribute('aria-label', o.aria);
+    const btns = o.options.map(opt => {
+      const b = UI.el('button', '', opt.label); b.type = 'button';
+      b.onclick = () => { api.set(opt.v); ClickAudio.click(); o.onChange && o.onChange(opt.v); };
+      box.appendChild(b); return [opt.v, b];
+    });
+    const api = { el: box, value: o.value, set(v) { api.value = v; btns.forEach(([k, b]) => b.setAttribute('aria-pressed', String(k === v))); } };
+    api.set(o.value); parent.appendChild(box); return api;
+  },
+  button(parent, html, onClick, cls = 'btn') { const b = UI.el('button', cls, html); b.type = 'button'; b.onclick = e => { ClickAudio.click(); onClick(e); }; parent.appendChild(b); return b; },
+  resultBox(parent) {
+    const box = UI.el('div'); parent.appendChild(box);
+    return { el: box, set(rows, extra = '') { box.innerHTML = '<table class="res">' + rows.map(r => `<tr><td>${r[0]}</td><td${r[2] ? ` class="${r[2]}"` : ''}>${r[1]}</td></tr>`).join('') + '</table>' + extra; } };
+  },
+  dataTable(parent, o) {
+    const wrap = UI.el('div'); parent.appendChild(wrap);
+    if (o.title) wrap.appendChild(UI.el('h3', '', o.title)).style.marginTop = '12px';
+    const tw = UI.el('div', 'dtab-wrap'); wrap.appendChild(tw);
+    const br = UI.el('div', 'btnrow'); wrap.appendChild(br);
+    const rows = [];
+    const render = () => {
+      if (!rows.length) { tw.innerHTML = `<div class="empty">${o.empty || 'ยังไม่มีข้อมูล'}</div>`; return; }
+      tw.innerHTML = '<table class="dtab"><thead><tr>' + o.headers.map(h => `<th>${h.html}</th>`).join('') + '</tr></thead><tbody>' +
+        rows.map(r => '<tr>' + r.html.map(c => `<td>${c}</td>`).join('') + '</tr>').join('') + '</tbody></table>';
+    };
+    const api = {
+      el: wrap, rows,
+      add(html, tsv) { rows.push({ html, tsv: tsv || html }); render(); },
+      setAll(list) { rows.length = 0; list.forEach(r => rows.push(r)); render(); },
+      clear() { rows.length = 0; render(); },
+      tsv() { return [o.headers.map(h => h.tsv).join('\t'), ...rows.map(r => r.tsv.join('\t'))].join('\n'); }
+    };
+    UI.button(br, '📋 คัดลอกตาราง (TSV)', () => UI.copy(api.tsv()));
+    if (o.clearable !== false) UI.button(br, '🗑 ล้างตาราง', () => { api.clear(); o.onClear && o.onClear(); });
+    render(); return api;
+  },
+  copy(text) {
+    const done = () => UI.toast('คัดลอกตารางแล้ว — วางใน Excel/Google Sheets ได้ทันที');
+    const fallback = () => { const ta = document.createElement('textarea'); ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0'; document.body.appendChild(ta); ta.select(); try { document.execCommand('copy'); done(); } catch (e) { UI.toast('คัดลอกไม่สำเร็จ'); } ta.remove(); };
+    if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(text).then(done, fallback); else fallback();
+  },
+  toast(msg) { const t = $('#toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(UI._tt); UI._tt = setTimeout(() => t.classList.remove('show'), 2200); },
+  // ปุ่มกดยืนยันซ้ำภายใน 3 วินาที (ไม่ใช้ confirm())
+  confirmButton(parent, label, onConfirm) {
+    const b = UI.el('button', 'btn warn', label); b.type = 'button'; let armed = 0, tm = null;
+    b.onclick = () => {
+      ClickAudio.click();
+      if (armed && Date.now() - armed < 3000) { clearTimeout(tm); armed = 0; b.innerHTML = label; onConfirm(); return; }
+      armed = Date.now(); b.innerHTML = '⚠️ กดอีกครั้งเพื่อยืนยัน (ภายใน 3 วินาที)';
+      tm = setTimeout(() => { armed = 0; b.innerHTML = label; }, 3000);
+    };
+    parent.appendChild(b); return b;
+  }
+};
+
+/* ================= MISSIONS: ภารกิจ POE ทั้ง 3 แท็บ ================= */
+const MISSIONS = {
+  t1: {
+    title: 'ภารกิจการทดลอง: พลังค์และแบบจำลองอะตอมของโบร์',
+    objectives: [
+      'อธิบายสมมติฐานของพลังค์และคำนวณพลังงานที่เป็นจำนวนเต็มเท่าของ <i>hf</i> ได้',
+      'คำนวณพลังงานของโฟตอนที่อะตอมไฮโดรเจนเปล่งออกมาจากการเปลี่ยนระดับพลังงาน และเชื่อมโยงกับสเปกตรัมได้'
+    ],
+    steps: [
+      'ในโหมด 1 ตั้ง <i>f</i> = 5.0×10<sup>14</sup> Hz, <i>n</i> = 1 อ่านค่า <i>E</i> แล้วเพิ่ม <i>n</i> เป็น 2',
+      'ในโหมด 2 ตั้ง <i>n<sub>i</sub></i> = 3, <i>n<sub>f</sub></i> = 2 กด "เปล่งโฟตอน" อ่าน ΔE และ λ แล้วเปลี่ยนเป็น <i>n<sub>i</sub></i> = 4, <i>n<sub>f</sub></i> = 2 เปรียบเทียบสี',
+      'ตั้ง <i>n<sub>i</sub></i> = 2, <i>n<sub>f</sub></i> = 1 แล้วสังเกตว่า λ อยู่ในช่วงที่มองเห็นได้หรือไม่',
+      'กด "🔺 ดูดกลืนพลังงาน" จาก <i>n</i> = 1 ไป <i>n</i> = 2 บันทึกพลังงานที่ต้องให้ และตอบว่าต้องให้พลังงานอย่างน้อยเท่าใดเพื่อให้อิเล็กตรอนหลุดจากอะตอม'
+    ],
+    questions: [
+      { id: 'q1', before: 2, tag: 'ก่อนขั้นตอนที่ 2',
+        text: 'อิเล็กตรอนในอะตอมไฮโดรเจนเปลี่ยนจากระดับ <i>n</i> = 3 ไป <i>n</i> = 2 โฟตอนที่ปล่อยออกมามีพลังงานประมาณเท่าใด',
+        options: ['13.6 eV', '1.89 eV', '10.2 eV'], answer: 1,
+        explain: 'ΔE = E<sub>3</sub> − E<sub>2</sub> = −1.51 − (−3.40) = 1.89 eV ค่านี้ตรงกับเส้นสีแดงของอนุกรม Balmer (λ ≈ 656 nm) โดยที่ 13.6 eV คือพลังงานการแตกตัวจากสถานะพื้น และ 10.2 eV คือการเปลี่ยนจาก <i>n</i> = 2 ไป <i>n</i> = 1' },
+      { id: 'q2', before: 3, tag: 'ก่อนขั้นตอนที่ 3',
+        text: 'ถ้าเพิ่มความถี่ <i>f</i> ของตัวสั่นเป็น 2 เท่า โดย <i>n</i> คงเดิม พลังงาน <i>E</i> = <i>nhf</i> จะเปลี่ยนอย่างไร',
+        options: ['เพิ่มเป็น 2 เท่า', 'เพิ่มเป็น 4 เท่า', 'ไม่เปลี่ยน'], answer: 0,
+        explain: '<i>E</i> แปรผันตรงกับ <i>f</i> เมื่อ <i>n</i> คงที่ จึงเพิ่มเป็น 2 เท่า ส่วน <i>n</i> เป็นตัวบอกจำนวนควอนตัม ไม่ได้ขึ้นกับกำลังสองของ <i>f</i>' },
+      { id: 'q3', before: 4, tag: 'ก่อนขั้นตอนที่ 4',
+        text: 'อิเล็กตรอนอยู่ที่ระดับ <i>n</i> = 1 ต้องได้รับพลังงานอย่างน้อยเท่าใดจึงจะหลุดจากอะตอม',
+        options: ['3.40 eV', '13.6 eV', '1.89 eV'], answer: 1,
+        explain: 'พลังงานการแตกตัวจากสถานะพื้นเท่ากับ −E<sub>1</sub> = 13.6 eV เพราะ E<sub>∞</sub> = 0 ต้องให้พลังงานเท่ากับความต่างระหว่าง 0 กับ E<sub>1</sub>' }
+    ]
+  },
+  t2: {
+    title: 'ภารกิจการทดลอง: ปรากฏการณ์โฟโตอิเล็กทริก',
+    objectives: [
+      'อธิบายได้ว่าความถี่และความเข้มของแสงมีผลต่อการเกิดโฟโตอิเล็กตรอนอย่างไร',
+      'คำนวณ <i>K</i><sub>max</sub> และ <i>f</i><sub>0</sub> จากสมการไอน์สไตน์ และหาค่า <i>h</i> จากกราฟได้'
+    ],
+    steps: [
+      'ในโหมด 1 เลือกโลหะ Na ตั้ง λ = 700 nm แล้วเพิ่มความเข้มแสงเป็น 100 % สังเกตว่ามีโฟโตอิเล็กตรอนหรือไม่',
+      'ตั้ง λ = 400 nm ความเข้ม 25 % แล้วบันทึกจุด จากนั้นเพิ่มความเข้มเป็น 100 % บันทึกอีกจุด เปรียบเทียบ <i>K</i><sub>max</sub>',
+      'เปลี่ยนเป็นโลหะ Zn ที่ λ = 400 nm สังเกตค่า <i>K</i><sub>max</sub> และสถานะ',
+      'ในโหมด 2 ตั้งโลหะ Na และ λ = 400 nm แล้วปรับ <i>V</i> จนกระแสเป็นศูนย์ บันทึก <i>V<sub>s</sub></i> จากนั้นทำซ้ำที่ λ = 350 nm และ 500 nm เพื่อหา <i>h</i>/<i>e</i>'
+    ],
+    questions: [
+      { id: 'q1', before: 1, tag: 'ก่อนขั้นตอนที่ 1',
+        text: 'ถ้าความถี่ของแสงต่ำกว่าความถี่เทรชโฮลด์ของโลหะ และเพิ่มความเข้มแสงให้มากขึ้น จะเกิดอะไรขึ้น',
+        options: ['กระแสโฟโตอิเล็กตรอนมากขึ้นมาก', 'ไม่มีโฟโตอิเล็กตรอนเลยไม่ว่าความเข้มเท่าใด', 'พลังงานจลน์สูงสุดเพิ่มขึ้น'], answer: 1,
+        explain: 'โฟตอนแต่ละตัวมีพลังงานไม่พอที่จะเอาชนะฟังก์ชันงาน φ การเพิ่มความเข้มเพิ่มจำนวนโฟตอน แต่แต่ละตัวยังมีพลังงานไม่พอ จึงไม่มีอิเล็กตรอนหลุดออกมา' },
+      { id: 'q2', before: 2, tag: 'ก่อนขั้นตอนที่ 2',
+        text: 'ที่ความถี่ที่เกินความถี่เทรชโฮลด์แล้ว เมื่อเพิ่มความเข้มแสง พลังงานจลน์สูงสุดของโฟโตอิเล็กตรอนจะเป็นอย่างไร',
+        options: ['เพิ่มตามความเข้ม', 'ไม่เปลี่ยน', 'ลดลง'], answer: 1,
+        explain: '<i>K</i><sub>max</sub> = <i>hf</i> − φ ไม่มีตัวแปรความเข้มอยู่ในสูตร ความเข้มเพิ่มเฉพาะจำนวนอิเล็กตรอนที่หลุดออกมาต่อวินาที ซึ่งทำให้กระแสเพิ่มขึ้น' },
+      { id: 'q3', before: 3, tag: 'ก่อนขั้นตอนที่ 3',
+        text: 'ถ้าใช้แสง 400 nm (พลังงานโฟตอน 3.10 eV) แทนที่โลหะ Na (φ = 2.28 eV) ด้วยโลหะ Zn (φ = 4.30 eV) ค่า <i>V<sub>s</sub></i> จะเป็นอย่างไร',
+        options: ['มากขึ้น', 'น้อยลง', 'ไม่มีโฟโตอิเล็กตรอนเลย'], answer: 2,
+        explain: '<i>hf</i> = 3.10 eV น้อยกว่า φ ของ Zn (4.30 eV) จึงไม่เกิดโฟโตอิเล็กตรอน ไม่มี <i>V<sub>s</sub></i> ที่วัดได้' }
+    ]
+  },
+  t3: {
+    title: 'ภารกิจการทดลอง: ทวิภาวะของคลื่นและอนุภาค',
+    objectives: [
+      'อธิบายทวิภาวะของแสงและอนุภาคจากการทดลองการแทรกสอดสองช่อง',
+      'คำนวณความยาวคลื่นเดอบรอยของอนุภาคที่มีมวลและความเร็วต่างกัน และเปรียบเทียบได้'
+    ],
+    steps: [
+      'ในโหมด 1 ตั้ง λ = 700 nm, <i>d</i> = 0.20 mm อ่านค่า Δ<i>y</i> แล้วเปลี่ยนเป็น λ = 400 nm บันทึกค่าใหม่',
+      'ตั้ง λ = 500 nm แล้วกด "ยิงทีละอนุภาค" จนจุดสะสมประมาณ 500 จุด สังเกตการเปลี่ยนจากจุดสุ่มเป็นลาย',
+      'ในโหมด 2 เลือกอิเล็กตรอน ตั้ง <i>V</i> = 100 V อ่าน λ แล้วเปลี่ยนเป็น <i>V</i> = 54 V เทียบกับการทดลองของ Davisson–Germer ที่ใช้ค่าใกล้เคียงกัน',
+      'เลือกลูกบอล <i>m</i> = 0.145 kg และ <i>v</i> = 30 m/s อ่าน λ แล้วตอบว่าทำไมจึงไม่เห็นการเลี้ยวเบนในชีวิตประจำวัน'
+    ],
+    questions: [
+      { id: 'q1', before: 1, tag: 'ก่อนขั้นตอนที่ 1',
+        text: 'ในการทดลองการแทรกสอดสองช่อง ถ้าลดความยาวคลื่นจาก 700 nm เป็น 400 nm โดยคงระยะ <i>d</i> และ <i>L</i> เดิม ระยะห่างระหว่างแถบสว่าง Δ<i>y</i> จะเป็นอย่างไร',
+        options: ['เพิ่มขึ้น', 'ลดลง', 'ไม่เปลี่ยน'], answer: 1,
+        explain: 'Δ<i>y</i> = λ<i>L</i>/<i>d</i> แปรผันตรงกับ λ เมื่อ λ ลดลงเป็น 400/700 เท่า Δ<i>y</i> ก็ลดลงตามสัดส่วนนั้น' },
+      { id: 'q2', before: 2, tag: 'ก่อนขั้นตอนที่ 2',
+        text: 'ยิงอิเล็กตรอนทีละตัวผ่านสองช่อง เมื่อยิงจำนวนมากพอ จุดที่สะสมบนฉากจะเป็นอย่างไร',
+        options: ['กระจายแบบไม่มีลาย', 'เป็นลายแทรกสอดเหมือนคลื่น', 'รวมกันเป็นจุดเดียว'], answer: 1,
+        explain: 'แต่ละอิเล็กตรอนปรากฏเป็นจุดเดียวบนฉาก (ลักษณะอนุภาค) แต่ความน่าจะเป็นที่จุดจะตกนั้นถูกกำหนดโดยการแทรกสอดของคลื่นความน่าจะเป็น (ลักษณะคลื่น) จึงสะสมเป็นลาย' },
+      { id: 'q3', before: 4, tag: 'ก่อนขั้นตอนที่ 4',
+        text: 'อิเล็กตรอนกับลูกบอล 0.145 kg ที่มีอัตราเร็วเท่ากัน ความยาวคลื่นเดอบรอยของลูกบอลจะเป็นอย่างไรเมื่อเทียบกับอิเล็กตรอน',
+        options: ['ยาวกว่ามาก', 'สั้นมากจนสังเกตไม่ได้', 'เท่ากัน'], answer: 1,
+        explain: 'λ = <i>h</i>/<i>mv</i> ลูกบอลมีมวลมากกว่าอิเล็กตรอนราว 10<sup>29</sup> เท่า จึงมี λ ≈ 10<sup>−34</sup> m ซึ่งเล็กเกินกว่าจะสังเกตการเลี้ยวเบน' }
+    ]
+  }
+};
+
+/* ================= Mission: กล่อง POE + localStorage ================= */
+const Mission = {
+  hooks: {},
+  key: (tab, item) => `atom-m6-v1:${tab}:${item}`,
+  get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
+  set(k, v) { try { localStorage.setItem(k, v); } catch (e) { } },
+  del(k) { try { localStorage.removeItem(k); } catch (e) { } },
+  render(tab, onReset) {
+    if (onReset) Mission.hooks[tab] = onReset;
+    const M = MISSIONS[tab], box = $('#' + tab + '-mis'); box.innerHTML = '';
+    box.appendChild(UI.el('h3', '', M.title));
+    box.appendChild(UI.el('div', '', '<b>จุดประสงค์การเรียนรู้</b>'));
+    box.appendChild(UI.el('ol', 'obj', M.objectives.map(o => `<li>${o}</li>`).join('')));
+    box.appendChild(UI.el('div', '', '<b>ขั้นตอนการทดลอง</b> (คำถามทำนายแทรกตามลำดับ)'));
+    M.steps.forEach((s, i) => {
+      M.questions.filter(q => q.before === i + 1).forEach(q => box.appendChild(Mission.qBlock(tab, q)));
+      const sid = `s${i + 1}`, row = UI.el('div', 'step'), cb = document.createElement('input');
+      cb.type = 'checkbox'; cb.id = `${tab}-${sid}`; cb.checked = Mission.get(Mission.key(tab, sid)) === '1';
+      const lab = UI.el('label', '', `<b>${i + 1}.</b> ${s}`); lab.htmlFor = cb.id;
+      row.append(cb, lab); if (cb.checked) row.classList.add('done');
+      cb.addEventListener('change', () => { ClickAudio.click(); row.classList.toggle('done', cb.checked); cb.checked ? Mission.set(Mission.key(tab, sid), '1') : Mission.del(Mission.key(tab, sid)); });
+      box.appendChild(row);
+    });
+    M.questions.filter(q => q.before > M.steps.length).forEach(q => box.appendChild(Mission.qBlock(tab, q)));
+    const br = UI.el('div', 'btnrow'); box.appendChild(br);
+    UI.confirmButton(br, '🧹 เริ่มใหม่สำหรับนักเรียนคนถัดไป', () => Mission.reset(tab));
+    Mission.progress(tab);
+  },
+  qBlock(tab, q) {
+    const kc = Mission.key(tab, q.id + '-choice'), kr = Mission.key(tab, q.id + '-rev');
+    const wrap = UI.el('div', 'q'); wrap.dataset.q = q.id;
+    wrap.appendChild(UI.el('div', 'qhead', `<span class="qtag">คำถามทำนาย ${q.id.toUpperCase()} · ${q.tag}</span><br>${q.text}`));
+    const letters = ['ก', 'ข', 'ค'];
+    let choice = Mission.get(kc); choice = choice == null ? null : +choice;
+    const revealed = Mission.get(kr) === '1';
+    const radios = q.options.map((op, i) => {
+      const lab = UI.el('label', 'opt'), r = document.createElement('input');
+      r.type = 'radio'; r.name = `${tab}-${q.id}`; r.value = i; r.checked = choice === i; r.disabled = revealed;
+      lab.append(r, UI.el('span', '', `${letters[i]}) ${op}`)); wrap.appendChild(lab);
+      r.addEventListener('change', () => { Mission.set(kc, String(i)); btn.disabled = false; btn.textContent = '👁 ดูเฉลย'; ClickAudio.click(); });
+      return [r, lab];
+    });
+    const btn = UI.el('button', 'btn primary'); btn.type = 'button';
+    const ans = UI.el('div', 'ans'); ans.hidden = true;
+    const show = () => {
+      const c = +Mission.get(kc), ok = c === q.answer;
+      radios.forEach(([r, l], i) => { r.disabled = true; l.classList.toggle('correct', i === q.answer); });
+      ans.hidden = false;
+      ans.innerHTML = `<div class="${ok ? 'ok' : 'bad'}">${ok ? '✔ ทำนายถูก' : '✘ ทำนายผิด'}</div><b>เฉลย ${letters[q.answer]})</b> ${q.explain}`;
+      btn.hidden = true;
+    };
+    if (revealed && choice != null) show();
+    else { btn.disabled = choice == null; btn.textContent = choice == null ? 'เลือกคำทำนายก่อน' : '👁 ดูเฉลย'; }
+    btn.onclick = () => { if (Mission.get(kc) == null) return; Mission.set(kr, '1'); ClickAudio.click(); show(); Mission.progress(tab); };
+    wrap.append(btn, ans); return wrap;
+  },
+  progress(tab) {
+    const qs = MISSIONS[tab].questions, n = qs.filter(q => Mission.get(Mission.key(tab, q.id + '-rev')) === '1').length;
+    const el = $('#prog-' + tab); if (el) el.textContent = `${n}/${qs.length}`;
+    return n;
+  },
+  reset(tab) {
+    const M = MISSIONS[tab];
+    M.steps.forEach((s, i) => Mission.del(Mission.key(tab, `s${i + 1}`)));
+    M.questions.forEach(q => { Mission.del(Mission.key(tab, q.id + '-choice')); Mission.del(Mission.key(tab, q.id + '-rev')); });
+    if (Mission.hooks[tab]) Mission.hooks[tab]();
+    Mission.render(tab); UI.toast('ล้างคำตอบ การติ๊ก และตารางบันทึกของแท็บนี้แล้ว');
+  }
+};
+
+/* ================= Tabs + TabController ================= */
+const Tabs = { list: {}, order: [], register(id, def) { this.list[id] = def; this.order.push(id); } };
+const TabController = {
+  cur: null, raf: 0, last: 0,
+  boot() {
+    readTheme();
+    try { if (localStorage.getItem('atom-m6-v1:ui:theme') === 'dark') TabController.setTheme(true); } catch (e) { }
+    document.querySelectorAll('.tab').forEach(b => b.addEventListener('click', () => { ClickAudio.click(); TabController.show(b.dataset.tab); }));
+    document.querySelectorAll('.col-side').forEach(side => side.querySelectorAll('.subtabs button').forEach(b => b.addEventListener('click', () => {
+      side.dataset.sub = b.dataset.sub; side.querySelectorAll('.subtabs button').forEach(x => x.setAttribute('aria-pressed', String(x === b))); ClickAudio.click();
+    })));
+    $('#btn-sound').onclick = e => { const v = e.currentTarget.getAttribute('aria-pressed') !== 'true'; e.currentTarget.setAttribute('aria-pressed', String(v)); ClickAudio.setOn(v); ClickAudio.click(); };
+    $('#btn-big').onclick = e => { const v = e.currentTarget.getAttribute('aria-pressed') !== 'true'; e.currentTarget.setAttribute('aria-pressed', String(v)); document.documentElement.classList.toggle('big', v); FS = v ? 1.25 : 1; };
+    $('#btn-theme').onclick = () => { const v = document.documentElement.dataset.theme !== 'dark'; TabController.setTheme(v); try { localStorage.setItem('atom-m6-v1:ui:theme', v ? 'dark' : 'light'); } catch (e) { } };
+    const bar = $('#tabbar'), wrap = $('#tabwrap');
+    const sh = () => { wrap.classList.toggle('can-l', bar.scrollLeft > 4); wrap.classList.toggle('can-r', bar.scrollLeft + bar.clientWidth < bar.scrollWidth - 4); };
+    bar.addEventListener('scroll', sh, { passive: true }); window.addEventListener('resize', sh); sh();
+    Tabs.order.forEach(id => Mission.progress(id));
+    window.addEventListener('hashchange', () => TabController.fromHash());
+    document.addEventListener('visibilitychange', () => { if (document.hidden) cancelAnimationFrame(TabController.raf); else { TabController.last = 0; TabController.raf = requestAnimationFrame(TabController.loop); } });
+    TabController.fromHash(true);
+    TabController.raf = requestAnimationFrame(TabController.loop);
+  },
+  setTheme(dark) {
+    if (dark) document.documentElement.dataset.theme = 'dark'; else delete document.documentElement.dataset.theme;
+    $('#btn-theme').setAttribute('aria-pressed', String(dark)); $('#btn-theme').textContent = dark ? '☀️ Light mode' : '🌙 Dark mode';
+    readTheme();
+  },
+  fromHash(first) {
+    const m = /tab([1-3])(?:-m([12]))?/.exec(location.hash || '');
+    if (m) TabController.show('t' + m[1], m[2] ? +m[2] : null, true);
+    else if (first) TabController.show('t1', null, true);
+  },
+  show(id, mode, fromHash) {
+    if (!Tabs.list[id]) return;
+    if (TabController.cur && TabController.cur !== id) { const o = Tabs.list[TabController.cur]; o.stop && o.stop(); }
+    document.querySelectorAll('.pane').forEach(p => p.hidden = p.dataset.tab !== id);
+    document.querySelectorAll('.tab').forEach(b => b.setAttribute('aria-selected', String(b.dataset.tab === id)));
+    const d = Tabs.list[id];
+    if (!d.inited) { d.init(); d.inited = true; }
+    TabController.cur = id;
+    if (mode && d.setMode) d.setMode(mode, true);
+    d.start && d.start();
+    const tb = document.querySelector(`.tab[data-tab="${id}"]`); if (tb && tb.scrollIntoView && !fromHash) tb.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    TabController.updateHash();
+  },
+  updateHash() {
+    const id = TabController.cur; if (!id) return; const d = Tabs.list[id];
+    if (location.hash === '#selftest') return;
+    const h = `#tab${id.slice(1)}-m${d.getMode ? d.getMode() : 1}`;
+    if (location.hash !== h) history.replaceState(null, '', h);
+  },
+  loop(t) {
+    const dt = TabController.last ? Math.min(0.05, (t - TabController.last) / 1000) : 0.016; TabController.last = t;
+    if (!document.hidden && TabController.cur) {
+      const d = Tabs.list[TabController.cur];
+      try { d.update(dt); d.draw(); } catch (e) { console.error(e); }
+    }
+    TabController.raf = requestAnimationFrame(TabController.loop);
+  }
+};
+
+/* ================= แท็บ 1: พลังค์และแบบจำลองอะตอมของโบร์ ================= */
+(() => {
+  const U = AtomUtils, K = U.CONST, F = U.fmt, FT = U.fmtT;
+  const S = { mode: 1, n: 1, f14: 5.0, showAll: true, ni: 3, nf: 2, showSeries: true, paused: false, t: 0,
+    level: 3, ang: 0, trans: null, photons: [], ballY: null, drag: null, r: {} };
+  let sim, graph, seg, ctl = {}, blk = {}, res = {}, table, pauseBtn;
+
+  function compute() {
+    const f = S.f14 * 1e14;
+    const hf = K.hEV * f, E = U.planckE(S.n, f);
+    const Ei = U.bohrEnergy(S.ni), Ef = U.bohrEnergy(S.nf), dE = Ei - Ef, same = S.ni === S.nf;
+    const lam = U.transitionWavelength(S.ni, S.nf), low = Math.min(S.ni, S.nf);
+    S.r = { f, hf, E, EJ: E * K.e, Ei, Ef, dE, same, lam, low, emit: S.nf < S.ni, ion: U.ionizationEnergy(S.level) };
+    renderResults();
+  }
+
+  function renderResults() {
+    const r = S.r;
+    if (S.mode === 1) {
+      res.m1.set([
+        ['จำนวนเต็ม <i>n</i>', `${S.n}`],
+        ['ความถี่ <i>f</i>', F(r.f, 'Hz')],
+        ['ค่าควอนตัมพลังงาน <i>hf</i>', F(r.hf, 'eV')],
+        ['พลังงาน <i>E</i> = <i>nhf</i>', `<b>${F(r.E, 'eV')}</b>`],
+        ['<i>E</i> (หน่วยจูล)', S.n === 0 ? '0 J' : F(r.EJ, 'J', { zeroTiny: false })]
+      ], `<div class="formula"><i>hf</i> = (4.136×10<sup>−15</sup> eV·s)(${F(r.f, 'Hz')}) = ${F(r.hf, 'eV')}<br>
+        <i>E</i> = <i>nhf</i> = ${S.n} × ${F(r.hf, 'eV')} = <b>${F(r.E, 'eV')}</b>${S.n ? ` = ${F(r.EJ, 'J', { zeroTiny: false })}` : ''}</div>
+        <div class="note">พลังงานของตัวสั่นมีได้เฉพาะ 0, <i>hf</i>, 2<i>hf</i>, 3<i>hf</i>, … เท่านั้น (ไม่ต่อเนื่อง) — เพิ่ม <i>n</i> ทีละ 1 พลังงานเพิ่มทีละ <i>hf</i> เท่าๆ กัน</div>`);
+    } else {
+      const rows = [
+        [`E<sub>n<sub>i</sub></sub> (n<sub>i</sub> = ${S.ni})`, `−13.6/${S.ni}² = ${F(r.Ei, 'eV')}`],
+        [`E<sub>n<sub>f</sub></sub> (n<sub>f</sub> = ${S.nf})`, `−13.6/${S.nf}² = ${F(r.Ef, 'eV')}`]
+      ];
+      let extra = '';
+      if (r.same) {
+        rows.push(['ΔE', 'ไม่มีการเปลี่ยนระดับ', 'warn-t'], ['λ', 'ไม่มีการเปลี่ยนระดับ', 'warn-t']);
+      } else {
+        const a = Math.abs(r.dE);
+        rows.push(['ΔE = E<sub>n<sub>i</sub></sub> − E<sub>n<sub>f</sub></sub>', `<b>${F(r.dE, 'eV')}</b> ${r.emit ? '(เปล่งโฟตอน)' : '(ต้องดูดกลืนพลังงาน)'}`],
+          ['ความยาวคลื่น λ', `<b>${F(r.lam, 'nm')}</b>`],
+          ['กลุ่มสเปกตรัม', `${U.seriesName(r.low)} (ระดับล่าง n = ${r.low})`],
+          ['ชนิดของแสง', U.lightType(r.lam)]);
+        extra = `<div class="formula">ΔE = (${F(r.Ei, 'eV')}) − (${F(r.Ef, 'eV')}) = ${F(r.dE, 'eV')}<br>
+          λ = ${U.frac('1240', '|ΔE|')} = ${U.frac('1240', U.fmtNum(a, 2))} = <b>${F(r.lam, 'nm')}</b></div>`;
+      }
+      rows.push([`พลังงานไอออไนเซชันจาก n = ${S.level}`, `13.6/${S.level}² = <b>${F(r.ion, 'eV')}</b>`]);
+      res.m2.set(rows, extra);
+      ctl.emit.disabled = !(S.nf < S.ni); ctl.abs.disabled = !(S.nf > S.ni);
+    }
+  }
+
+  function setMode(m, silent) {
+    S.mode = m; seg.set(m);
+    blk.c1.hidden = blk.r1.hidden = m !== 1; blk.c2.hidden = blk.r2.hidden = m !== 2; $('#t1-table').hidden = m !== 2;
+    $('#t1-note').innerHTML = m === 1
+      ? '<b>สมมติฐานของพลังค์:</b> ตัวสั่นแลกเปลี่ยนพลังงานได้เฉพาะเป็นจำนวนเต็มเท่าของ <i>hf</i> คือ <i>E</i> = <i>nhf</i> (n = 0, 1, 2, …) — แกนพลังงานในภาพคงที่ 0–42 eV เพื่อให้เห็นว่า <i>f</i> น้อย ขั้นพลังงานจะถี่จนดูเกือบต่อเนื่อง'
+      : '<b>ข้อจำกัดของแบบจำลองอะตอมของโบร์:</b> ใช้ได้ดีกับอะตอมที่มีอิเล็กตรอนเดียว (H, He<sup>+</sup>) ไม่ครอบคลุมอะตอมหลายอิเล็กตรอน และไม่ได้อธิบายความเข้มของเส้นสเปกตรัม · แกนพลังงานในแผนภาพระดับพลังงานไม่เป็นเชิงเส้น (ขยายช่วงบน) เพื่อให้อ่านป้ายได้';
+    compute(); TabController.updateHash();
+  }
+
+  function setNiNf(ni, nf) {
+    if (ni != null) ctl.ni.set(ni, true), S.ni = ctl.ni.get();
+    if (nf != null) ctl.nf.set(nf, true), S.nf = ctl.nf.get();
+    S.level = S.ni; S.trans = null; compute();
+  }
+
+  function startTransition(kind) {
+    if (S.ni === S.nf) return;
+    if (kind === 'emit' && !(S.nf < S.ni)) return;
+    if (kind === 'abs' && !(S.nf > S.ni)) return;
+    S.level = S.ni;
+    S.trans = { from: S.ni, to: S.nf, kind, t: 0, lam: S.r.lam, spawned: false };
+    const a = Math.abs(S.r.dE);
+    table.add([table.rows.length + 1, `${S.ni} → ${S.nf}`, (kind === 'emit' ? '' : '+') + U.fmtNum(a, 2) + (kind === 'emit' ? ' (เปล่ง)' : ' (ดูดกลืน)'), U.fmtNum(S.r.lam, 0), U.lightType(S.r.lam)],
+      [table.rows.length + 1, `${S.ni}->${S.nf}`, (kind === 'emit' ? '' : '-') + a.toFixed(2), S.r.lam.toFixed(0), U.lightType(S.r.lam) + (kind === 'emit' ? ' เปล่ง' : ' ดูดกลืน')]);
+    kind === 'emit' ? ClickAudio.emit() : ClickAudio.hit();
+  }
+
+  function init() {
+    sim = new CanvasView($('#t1-sim')); graph = new CanvasView($('#t1-graph'));
+    seg = UI.segmented($('#t1-modes'), { aria: 'โหมด', options: [{ v: 1, label: '1. สมมติฐานของพลังค์ (E = nhf)' }, { v: 2, label: '2. อะตอมไฮโดรเจนของโบร์' }], value: 1, onChange: v => setMode(v) });
+    const C = $('#t1-ctrl'), R = $('#t1-res');
+    blk.c1 = C.appendChild(UI.el('div', 'mode-blk')); blk.c2 = C.appendChild(UI.el('div', 'mode-blk'));
+    blk.r1 = R.appendChild(UI.el('div', 'mode-blk')); blk.r2 = R.appendChild(UI.el('div', 'mode-blk'));
+    ctl.n = UI.slider(blk.c1, { id: 't1-n', label: 'จำนวนเต็ม <i>n</i>', min: 0, max: 10, step: 1, value: S.n, onChange: v => { S.n = v; compute(); ClickAudio.click(); } });
+    ctl.f = UI.slider(blk.c1, { id: 't1-f', label: 'ความถี่ <i>f</i>', min: 1.0, max: 10.0, step: 0.1, value: S.f14, fmt: v => `${U.fmtNum(v, 1)}×10<sup>14</sup> Hz`, onChange: v => { S.f14 = v; compute(); } });
+    ctl.all = UI.toggle(blk.c1, { label: 'แสดงขั้นพลังงานทั้งหมด', value: S.showAll, onChange: v => { S.showAll = v; } });
+    ctl.ni = UI.slider(blk.c2, { id: 't1-ni', label: 'ระดับเริ่มต้น <i>n<sub>i</sub></i>', min: 1, max: 6, step: 1, value: S.ni, onChange: v => { S.ni = v; S.level = v; S.trans = null; compute(); } });
+    ctl.nf = UI.slider(blk.c2, { id: 't1-nf', label: 'ระดับปลายทาง <i>n<sub>f</sub></i>', min: 1, max: 6, step: 1, value: S.nf, onChange: v => { S.nf = v; S.level = S.ni; S.trans = null; compute(); } });
+    blk.c2.appendChild(UI.el('p', 'scale-note', 'n<sub>f</sub> &lt; n<sub>i</sub> = เปล่งโฟตอน · n<sub>f</sub> &gt; n<sub>i</sub> = ดูดกลืนพลังงาน · ลากเส้นระดับพลังงานบนภาพจาก n<sub>i</sub> ไป n<sub>f</sub> ได้'));
+    const br = blk.c2.appendChild(UI.el('div', 'btnrow'));
+    ctl.emit = UI.button(br, '⚡ เปล่งโฟตอน', () => startTransition('emit'), 'btn primary');
+    ctl.abs = UI.button(br, '🔺 ดูดกลืนพลังงาน', () => startTransition('abs'));
+    UI.button(br, '⟲ รีเซ็ตอะตอม', () => resetAtom());
+    ctl.ser = UI.toggle(blk.c2, { label: 'แสดงกลุ่มสเปกตรัม', value: S.showSeries, onChange: v => { S.showSeries = v; } });
+    res.m1 = UI.resultBox(blk.r1); res.m2 = UI.resultBox(blk.r2);
+    table = UI.dataTable($('#t1-table'), { title: 'ตารางบันทึกผล',
+      headers: [{ html: 'ครั้งที่', tsv: 'ครั้งที่' }, { html: 'n<sub>i</sub> → n<sub>f</sub>', tsv: 'ni -> nf' }, { html: 'ΔE (eV)', tsv: 'ΔE (eV)' }, { html: 'λ (nm)', tsv: 'λ (nm)' }, { html: 'ชนิดของแสง', tsv: 'ชนิดของแสง' }],
+      empty: 'กด "⚡ เปล่งโฟตอน" หรือ "🔺 ดูดกลืนพลังงาน" เพื่อบันทึก' });
+    pauseBtn = $('#t1-pause');
+    pauseBtn.onclick = () => { S.paused = !S.paused; pauseBtn.textContent = S.paused ? '▶ เล่นต่อ' : '⏸ หยุดภาพ'; ClickAudio.click(); };
+    $('#t1-reset').onclick = () => { ClickAudio.click(); resetAll(); };
+    Mission.render('t1', () => table.clear());
+    attachPointers();
+    setMode(S.mode);
+  }
+  function resetAtom() { setNiNf(3, 2); S.photons = []; }
+  function resetAll() {
+    if (S.mode === 1) { ctl.n.set(1); ctl.f.set(5.0); }
+    else resetAtom();
+  }
+
+  /* ---------- ภาพ โหมด 1 ---------- */
+  const EMAX1 = 42;
+  function geo1() {
+    const w = sim.w, h = sim.h, L = 56 * FS, R = w - 16, T = 26 * FS, B = h - 34 * FS;
+    const sw = (R - L) / 11;
+    return { w, h, L, R, T, B, sw, Y: E => B - E / EMAX1 * (B - T) };
+  }
+  function draw1() {
+    const ctx = sim.begin(), g = geo1(), hf = S.r.hf;
+    // แกน
+    ctx.strokeStyle = THEME.grid; ctx.lineWidth = 1; ctx.fillStyle = THEME.muted; ctx.font = font(11); ctx.textAlign = 'right';
+    for (let e = 0; e <= 40; e += 5) { const y = g.Y(e); ctx.beginPath(); ctx.moveTo(g.L, y); ctx.lineTo(g.R, y); ctx.stroke(); ctx.fillText(String(e), g.L - 6, y); }
+    ctx.save(); ctx.translate(14 * FS, (g.T + g.B) / 2); ctx.rotate(-Math.PI / 2); ctx.textAlign = 'center'; ctx.fillStyle = THEME.text; ctx.font = font(12, true); ctx.fillText('พลังงาน E (eV)', 0, 0); ctx.restore();
+    ctx.strokeStyle = THEME.axis; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(g.L, g.T); ctx.lineTo(g.L, g.B); ctx.lineTo(g.R, g.B); ctx.stroke();
+    // เส้นแบบคลาสสิก (ต่อเนื่อง)
+    ctx.save(); ctx.setLineDash([6, 5]); ctx.strokeStyle = THEME.muted; ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.moveTo(g.L, g.Y(0)); ctx.lineTo(g.R, g.Y(Math.min(EMAX1, 11 * hf))); ctx.stroke(); ctx.restore();
+    Draw.text(ctx, 'แบบคลาสสิก: พลังงานต่อเนื่อง', g.L + 6, g.T + 8 * FS, { color: THEME.muted, size: 11 });
+    // ขั้นบันได
+    const kMax = S.showAll ? 10 : S.n;
+    const labelEvery = g.sw > 30 * FS ? 1 : 2;
+    for (let k = 0; k <= kMax; k++) {
+      const x0 = g.L + k * g.sw, y = g.Y(k * hf), cur = k === S.n;
+      ctx.fillStyle = cur ? THEME.accent : THEME.level; ctx.globalAlpha = cur ? 0.25 : 0.10;
+      ctx.fillRect(x0, y, g.sw, g.B - y); ctx.globalAlpha = 1;
+      ctx.strokeStyle = cur ? THEME.accent : THEME.level; ctx.lineWidth = cur ? 3 : 2;
+      ctx.beginPath(); ctx.moveTo(x0, y); ctx.lineTo(x0 + g.sw, y); ctx.stroke();
+      if (k % labelEvery === 0 || cur) Draw.text(ctx, `n=${k}`, x0 + g.sw / 2, g.B + 12 * FS, { align: 'center', size: 11, color: cur ? THEME.accent : THEME.muted, bold: cur });
+      if (sim.focusId === 'S' + k) Draw.focusRing(ctx, x0 + 1, y - 22, g.sw - 2, 26);
+    }
+    // ช่องว่าง hf ระหว่างขั้น n กับ n+1
+    if (S.n < 10 && hf / EMAX1 * (g.B - g.T) > 10) {
+      const xa = g.L + (S.n + 1) * g.sw + g.sw * 0.5, ya = g.Y(S.n * hf), yb = g.Y((S.n + 1) * hf);
+      Draw.arrow(ctx, xa, ya, xa, yb, { color: COL.absorb, w: 2, both: true, head: 6 });
+      Draw.text(ctx, `hf = ${FT(hf, 'eV')}`, xa + 6, (ya + yb) / 2, { color: COL.absorb, size: 11, bold: true, bg: THEME.cvbg });
+    }
+    // ลูกบอลตัวสั่น
+    const tx = g.L + (S.n + 0.5) * g.sw, ty = g.Y(S.n * hf);
+    if (S.ballY == null) S.ballY = ty;
+    const rb = clamp(g.sw * 0.28, 7, 14) * FS;
+    const amp = S.n === 0 ? 0 : g.sw * 0.18 * Math.sqrt(S.n / 10);
+    const bx = tx + amp * Math.sin(S.t * 2 * Math.PI * (0.6 + S.f14 * 0.12));
+    Draw.glow(ctx, sim.hover != null, () => { ctx.fillStyle = THEME.accent; ctx.beginPath(); ctx.arc(bx, S.ballY - rb, rb, 0, 7); ctx.fill(); });
+    ctx.strokeStyle = THEME.accent; ctx.lineWidth = 1.5; ctx.globalAlpha = 0.5;
+    if (amp > 0) { ctx.beginPath(); ctx.moveTo(tx - amp - rb, S.ballY - rb); ctx.lineTo(tx - amp - rb - 6, S.ballY - rb); ctx.moveTo(tx + amp + rb, S.ballY - rb); ctx.lineTo(tx + amp + rb + 6, S.ballY - rb); ctx.stroke(); }
+    ctx.globalAlpha = 1;
+    const lbl = `E = n·hf = ${S.n} × ${FT(hf, 'eV')} = ${FT(S.r.E, 'eV')}`;
+    const ly = Math.max(g.T + 30 * FS, S.ballY - rb * 2 - 16 * FS);
+    Draw.text(ctx, lbl, clamp(tx, g.L + 130 * FS, g.R - 130 * FS), ly, { align: 'center', size: 13, bold: true, bg: THEME.accent, color: '#fff' });
+  }
+  function graph1() {
+    const ctx = graph.begin(), hf = S.r.hf, ymax = Math.max(10 * hf * 1.1, 0.1);
+    const pts = []; for (let k = 0; k <= 10; k++) pts.push([k, k * hf]);
+    Graph2D.draw(ctx, { x: 0, y: 0, w: graph.w, h: graph.h }, {
+      xr: [-0.3, 10.5], yr: [0, ymax], xStep: 1, noZeroX: true, xl: 'จำนวนเต็ม n', yl: 'E (eV)',
+      items: [
+        { k: 'fn', f: x => x * hf, from: 0, to: 10, color: THEME.muted, dash: [5, 4], w: 1.5 },
+        { k: 'pts', pts, color: THEME.level, r: 4 },
+        { k: 'dot', x: S.n, y: S.n * hf, color: THEME.accent, r: 6, ring: true, label: `n = ${S.n}: E = ${FT(S.r.E, 'eV')}` },
+        { k: 'text', x: 7.2, y: 7.2 * hf, label: `ความชัน = hf = ${FT(hf, 'eV')}`, color: THEME.muted, dx: 0, dy: -16 }
+      ]
+    });
+  }
+
+  /* ---------- ภาพ โหมด 2 ---------- */
+  function geo2() {
+    const w = sim.w, h = sim.h;
+    const ax = w * 0.25, ay = h * 0.52, Rmax = Math.min(w * 0.235, h * 0.44);
+    const x0 = w * 0.54, x1 = w - 12, yT = 26 * FS, yB = h - 26 * FS;
+    const sE = E => Math.sqrt(Math.max(0, -E));
+    const Y = E => yT + sE(E) / Math.sqrt(13.6) * (yB - yT);
+    return { w, h, ax, ay, Rmax, x0, x1, yT, yB, Y, rpx: n => Math.max(7 * FS, Rmax * n * n / 36) };
+  }
+  function nearestLevel(g, y) { let best = 1, bd = 1e9; for (let n = 1; n <= 6; n++) { const d = Math.abs(g.Y(U.bohrEnergy(n)) - y); if (d < bd) { bd = d; best = n; } } return { n: best, d: bd }; }
+  function draw2() {
+    const ctx = sim.begin(), g = geo2(), tr = S.trans;
+    // วงโคจร
+    for (let n = 1; n <= 6; n++) {
+      const r = g.rpx(n), cur = n === S.level && !tr, hov = sim.hover === 'O' + n;
+      ctx.save(); ctx.strokeStyle = cur || hov ? THEME.accent : THEME.muted; ctx.lineWidth = cur ? 2 : 1; ctx.setLineDash(cur ? [] : [4, 4]);
+      if (hov) { ctx.shadowColor = THEME.accent; ctx.shadowBlur = 10; }
+      ctx.beginPath(); ctx.arc(g.ax, g.ay, r, 0, 7); ctx.stroke(); ctx.restore();
+      if (n >= 3) Draw.text(ctx, `n=${n}`, g.ax + r * 0.72, g.ay - r * 0.72, { size: 10, color: THEME.muted, align: 'left' });
+    }
+    // นิวเคลียส
+    ctx.fillStyle = COL.nucleus; ctx.beginPath(); ctx.arc(g.ax, g.ay, 5 * FS, 0, 7); ctx.fill();
+    Draw.text(ctx, '+', g.ax, g.ay, { align: 'center', size: 9, bold: true, color: '#fff' });
+    Draw.text(ctx, `r = n²a₀ · r${'₁₂₃₄₅₆'[S.level - 1]} = ${FT(U.bohrRadius(S.level), 'nm', { dp: 3 })}`, 8, g.h - 12 * FS, { size: 11, color: THEME.muted });
+    // ตำแหน่งอิเล็กตรอน
+    let rr = g.rpx(S.level), lvlNow = S.level;
+    if (tr) {
+      const jumpStart = tr.kind === 'emit' ? 0 : 0.6, p = clamp((tr.t - jumpStart) / 0.6, 0, 1), ease = p * p * (3 - 2 * p);
+      rr = lerp(g.rpx(tr.from), g.rpx(tr.to), ease); lvlNow = p < 0.5 ? tr.from : tr.to;
+      if (tr.kind === 'abs' && tr.t < 0.6) {
+        const q = tr.t / 0.6, ex = g.ax + rr * Math.cos(S.ang), ey = g.ay + rr * Math.sin(S.ang);
+        const sx = lerp(4, ex, q), sy = lerp(g.ay - g.Rmax, ey, q);
+        Draw.photon(ctx, sx, sy, Math.atan2(ey - (g.ay - g.Rmax), ex - 4), U.lamColor(tr.lam) || COL.photon, { phase: S.t * 20, dash: U.lamColor(tr.lam) ? null : [3, 3] });
+      }
+    }
+    const ex = g.ax + rr * Math.cos(S.ang), ey = g.ay + rr * Math.sin(S.ang);
+    Draw.electron(ctx, ex, ey, 6.5);
+    // โฟตอนที่เปล่งออก
+    for (const p of S.photons) Draw.photon(ctx, p.x, p.y, p.ang, p.col, { phase: S.t * 20, dash: p.dash });
+    // แผนภาพระดับพลังงาน
+    ctx.save(); ctx.strokeStyle = THEME.border; ctx.beginPath(); ctx.moveTo(g.x0 - 10, 8); ctx.lineTo(g.x0 - 10, g.h - 8); ctx.stroke(); ctx.restore();
+    const y0 = g.Y(0);
+    ctx.save(); ctx.setLineDash([6, 4]); ctx.strokeStyle = THEME.muted; ctx.beginPath(); ctx.moveTo(g.x0, y0); ctx.lineTo(g.x1, y0); ctx.stroke(); ctx.restore();
+    Draw.text(ctx, 'n = ∞ (E = 0) หลุดจากอะตอม', g.x0, y0 - 10 * FS, { size: 10, color: THEME.muted });
+    for (let n = 1; n <= 6; n++) {
+      const E = U.bohrEnergy(n), y = g.Y(E), hov = sim.hover === 'L' + n || (S.drag && S.drag.to === n);
+      const sel = n === S.ni || n === S.nf;
+      Draw.glow(ctx, hov, () => { ctx.strokeStyle = sel ? THEME.accent : THEME.level; ctx.lineWidth = sel ? 3 : 2; ctx.beginPath(); ctx.moveTo(g.x0 + 34 * FS, y); ctx.lineTo(g.x1, y); ctx.stroke(); });
+      const small = n >= 4, sz = small ? 10 : 11;
+      Draw.text(ctx, `n = ${n}`, g.x0, y, { size: sz, bold: sel, color: sel ? THEME.accent : THEME.text });
+      const ex2 = n === 5 ? g.x1 - 64 * FS : g.x1;
+      Draw.text(ctx, FT(E, 'eV'), ex2, y + (n === 1 ? -9 : -7) * FS, { size: sz, align: 'right', color: THEME.muted });
+      if (sim.focusId === 'L' + n) Draw.focusRing(ctx, g.x0 - 4, y - 9, g.x1 - g.x0 + 2, 18);
+    }
+    // อิเล็กตรอนบนแผนภาพ
+    Draw.electron(ctx, g.x0 + 48 * FS, g.Y(U.bohrEnergy(lvlNow)), 5);
+    // ลูกศรการเปลี่ยนระดับ
+    const xm = (g.x0 + 40 * FS + g.x1) / 2 - 10 * FS;
+    if (S.drag && S.drag.to != null && S.drag.to !== S.drag.from) {
+      Draw.arrow(ctx, xm - 30, g.Y(U.bohrEnergy(S.drag.from)), xm - 30, g.Y(U.bohrEnergy(S.drag.to)), { color: THEME.accent, dash: [4, 3] });
+    }
+    if (S.r.same) {
+      Draw.text(ctx, 'ไม่มีการเปลี่ยนระดับ', xm, g.Y(S.r.Ei) + 16 * FS, { align: 'center', size: 12, bold: true, color: THEME.warn, bg: THEME.cvbg });
+    } else {
+      const ya = g.Y(S.r.Ei), yb = g.Y(S.r.Ef), col = S.r.emit ? (U.lamColor(S.r.lam) || COL.uvir) : COL.absorb;
+      const dash = S.r.emit && !U.lamColor(S.r.lam) ? [5, 4] : null;
+      Draw.arrow(ctx, xm, ya, xm, yb, { color: col, w: 3.5, dash });
+      const lab1 = `ΔE = ${FT(Math.abs(S.r.dE), 'eV')}`, lab2 = `λ = ${FT(S.r.lam, 'nm')}`;
+      const ly = (ya + yb) / 2;
+      ctx.font = font(12, true);
+      const lw = Math.max(ctx.measureText(lab1).width, ctx.measureText(lab2).width);
+      const flip = xm + 8 + lw + 6 > g.w, lx = flip ? xm - 8 : xm + 8, al = flip ? 'right' : 'left';
+      Draw.text(ctx, lab1, lx, ly - 9 * FS, { align: al, size: 12, bold: true, color: S.r.emit ? THEME.text : COL.absorb, bg: THEME.cvbg });
+      Draw.text(ctx, lab2, lx, ly + 9 * FS, { align: al, size: 12, bold: true, color: THEME.text, bg: THEME.cvbg });
+      Draw.text(ctx, S.r.emit ? '⬇ เปล่งโฟตอน' : '⬆ ดูดกลืน', xm - 6, Math.min(ya, yb) - 10 * FS, { size: 11, align: 'right', color: S.r.emit ? THEME.text : COL.absorb, bold: true });
+    }
+  }
+  // แถบสเปกตรัม (log scale 80–2000 nm)
+  function graph2() {
+    const ctx = graph.begin(), w = graph.w, h = graph.h;
+    const L = 16, R = w - 16, top = 34 * FS, sh = Math.max(26, h * 0.36), sy = top + 18 * FS;
+    const lo = Math.log10(80), hi = Math.log10(2000), X = nm => L + (Math.log10(nm) - lo) / (hi - lo) * (R - L);
+    Draw.text(ctx, 'สเปกตรัมการเปล่งแสงของอะตอมไฮโดรเจน (แกน λ แบบลอการิทึม)', L, 12 * FS, { size: 12, bold: true });
+    // ช่วง UV / visible / IR
+    ctx.fillStyle = THEME.chip; ctx.fillRect(X(80), sy, X(380) - X(80), sh); ctx.fillRect(X(750), sy, X(2000) - X(750), sh);
+    for (let nm = 380; nm < 750; nm += 2) { ctx.fillStyle = U.lamColor(nm); ctx.globalAlpha = 0.35; ctx.fillRect(X(nm), sy, X(nm + 2) - X(nm) + 0.5, sh); }
+    ctx.globalAlpha = 1;
+    Draw.text(ctx, 'UV', (X(80) + X(380)) / 2, sy + sh + 12 * FS, { align: 'center', size: 11, color: THEME.muted });
+    Draw.text(ctx, 'แสงที่มองเห็นได้', (X(380) + X(750)) / 2, sy + sh + 12 * FS, { align: 'center', size: 11, color: THEME.muted });
+    Draw.text(ctx, 'IR', (X(750) + X(2000)) / 2, sy + sh + 12 * FS, { align: 'center', size: 11, color: THEME.muted });
+    // ขีดสเกล
+    ctx.fillStyle = THEME.muted; ctx.font = font(10); ctx.textAlign = 'center';
+    [100, 200, 400, 700, 1000, 2000].forEach(nm => { const x = X(nm); ctx.fillRect(x, sy + sh, 1, 5); ctx.fillText(nm + ' nm', x, sy + sh + 26 * FS); });
+    // กลุ่มสเปกตรัม
+    if (S.showSeries) {
+      [[1, 'Lyman (ลงสู่ n = 1)'], [2, 'Balmer (ลงสู่ n = 2)'], [3, 'Paschen (ลงสู่ n = 3)']].forEach(([nl, nm]) => {
+        const ls = []; for (let nu = nl + 1; nu <= 6; nu++) ls.push(U.transitionWavelength(nu, nl));
+        const a = Math.min(...ls), b = Math.max(...ls);
+        ctx.strokeStyle = THEME.muted; ctx.lineWidth = 1; ctx.globalAlpha = 0.7;
+        ls.forEach(l => { ctx.beginPath(); ctx.moveTo(X(l), sy + sh * 0.55); ctx.lineTo(X(l), sy + sh); ctx.stroke(); });
+        ctx.globalAlpha = 1; ctx.beginPath(); ctx.moveTo(X(a), sy - 4); ctx.lineTo(X(a), sy - 9); ctx.lineTo(X(b), sy - 9); ctx.lineTo(X(b), sy - 4); ctx.stroke();
+        Draw.text(ctx, nm, (X(a) + X(b)) / 2, sy - 18 * FS, { align: 'center', size: 10, bold: true, color: THEME.text });
+      });
+    }
+    // เส้นที่บันทึกแล้ว (เปล่ง)
+    const seen = new Set();
+    table.rows.forEach(r => { const lam = +r.tsv[3]; if (/เปล่ง/.test(r.tsv[4]) && Number.isFinite(lam)) seen.add(lam); });
+    seen.forEach(lam => { const c = U.lamColor(lam); ctx.save(); ctx.strokeStyle = c || COL.uvir; ctx.lineWidth = 3; if (!c) ctx.setLineDash([4, 3]); ctx.beginPath(); ctx.moveTo(X(lam), sy); ctx.lineTo(X(lam), sy + sh); ctx.stroke(); ctx.restore(); });
+    // เส้นที่เลือกอยู่
+    if (!S.r.same && Number.isFinite(S.r.lam)) {
+      const x = X(clamp(S.r.lam, 80, 2000));
+      ctx.fillStyle = THEME.accent; ctx.beginPath(); ctx.moveTo(x, sy - 1); ctx.lineTo(x - 6, sy - 12); ctx.lineTo(x + 6, sy - 12); ctx.closePath(); ctx.fill();
+      if (!S.showSeries) Draw.text(ctx, `${S.ni}→${S.nf}: ${FT(S.r.lam, 'nm')}`, x, sy - 20 * FS, { align: 'center', size: 11, bold: true, color: THEME.accent, bg: THEME.cvbg });
+      if (S.r.lam > 2000) Draw.text(ctx, '(อยู่นอกช่วงแถบ > 2000 nm)', R, sy + sh + 40 * FS, { align: 'right', size: 10, color: THEME.muted });
+    }
+    Draw.text(ctx, 'เส้นทึบ = เส้นที่เปล่งแล้ว · UV/IR วาดเส้นประสีเทา', L, h - 10 * FS, { size: 10, color: THEME.muted });
+  }
+
+  /* ---------- Pointer ---------- */
+  function attachPointers() {
+    Pointer.attach(sim, {
+      hit(x, y) {
+        if (S.mode === 1) { const g = geo1(); if (x >= g.L && x <= g.R && y >= g.T - 10 && y <= g.B + 20) return 'S' + clamp(Math.floor((x - g.L) / g.sw), 0, 10); return null; }
+        const g = geo2();
+        if (x >= g.x0 - 6) { const nl = nearestLevel(g, y); return nl.d < 22 ? 'L' + nl.n : null; }
+        const d = Math.hypot(x - g.ax, y - g.ay); let best = null, bd = 16;
+        for (let n = 1; n <= 6; n++) { const dd = Math.abs(d - g.rpx(n)); if (dd < bd) { bd = dd; best = n; } }
+        return best ? 'O' + best : null;
+      },
+      cursor: id => (id[0] === 'S' || id[0] === 'L') ? 'grab' : 'pointer',
+      down(id) {
+        if (id[0] === 'S') ctl.n.set(+id.slice(1));
+        else if (id[0] === 'L') S.drag = { from: +id.slice(1), to: +id.slice(1) };
+        else if (id[0] === 'O') setNiNf(+id.slice(1), null);
+      },
+      move(id, x, y) {
+        if (id[0] === 'S') { const g = geo1(); ctl.n.set(clamp(Math.floor((x - g.L) / g.sw), 0, 10)); }
+        else if (id[0] === 'L' && S.drag) S.drag.to = nearestLevel(geo2(), y).n;
+      },
+      up(id) {
+        if (id[0] === 'L' && S.drag) { const d = S.drag; S.drag = null; if (d.to !== d.from) setNiNf(d.from, d.to); else setNiNf(null, d.from); }
+      },
+      cancel() { S.drag = null; },
+      focusables: () => S.mode === 1 ? Array.from({ length: 11 }, (_, k) => 'S' + k) : ['L1', 'L2', 'L3', 'L4', 'L5', 'L6'],
+      activate(id) {
+        if (S.mode === 1) { if (id) ctl.n.set(+id.slice(1)); return true; }
+        if (id) { setNiNf(null, +id.slice(1)); return true; }
+        if (S.nf < S.ni) startTransition('emit'); else if (S.nf > S.ni) startTransition('abs'); return true;
+      },
+      key(k) {
+        if (S.mode === 1) {
+          if (k === 'ArrowUp' || k === 'ArrowRight') { ctl.n.set(S.n + 1); return true; }
+          if (k === 'ArrowDown' || k === 'ArrowLeft') { ctl.n.set(S.n - 1); return true; }
+        } else {
+          if (k === 'ArrowUp') { setNiNf(null, S.nf + 1); return true; }
+          if (k === 'ArrowDown') { setNiNf(null, S.nf - 1); return true; }
+          if (k === 'ArrowRight') { setNiNf(S.ni + 1, null); return true; }
+          if (k === 'ArrowLeft') { setNiNf(S.ni - 1, null); return true; }
+        }
+        return false;
+      }
+    });
+  }
+
+  function update(dt) {
+    if (S.paused) return;
+    S.t += dt;
+    if (S.mode === 1) {
+      if (sim.visible) { const g = geo1(); const ty = g.Y(S.n * S.r.hf); S.ballY = S.ballY == null ? ty : lerp(S.ballY, ty, Math.min(1, dt * 10)); }
+      return;
+    }
+    S.ang += dt * 2.4 / Math.pow(S.trans ? 2 : S.level, 1.5);
+    const tr = S.trans;
+    if (tr) {
+      tr.t += dt;
+      const g = geo2();
+      if (tr.kind === 'emit' && !tr.spawned && tr.t >= 0.6) {
+        tr.spawned = true;
+        const r = g.rpx(tr.to), c = U.lamColor(tr.lam);
+        S.photons.push({ x: g.ax + r * Math.cos(S.ang), y: g.ay + r * Math.sin(S.ang), ang: S.ang, col: c || COL.uvir, dash: c ? null : [3, 3] });
+      }
+      if (tr.t >= 1.2) { S.level = tr.to; S.trans = null; S.r.ion = U.ionizationEnergy(S.level); renderResults(); }
+    }
+    for (const p of S.photons) { p.x += Math.cos(p.ang) * 170 * dt; p.y += Math.sin(p.ang) * 170 * dt; }
+    S.photons = S.photons.filter(p => p.x > -40 && p.x < sim.w * 0.53 && p.y > -40 && p.y < sim.h + 40);
+  }
+  function draw() {
+    if (sim.visible) S.mode === 1 ? draw1() : draw2();
+    if (graph.visible) S.mode === 1 ? graph1() : graph2();
+  }
+  Tabs.register('t1', { init, start() { }, stop() { }, update, draw, setMode, getMode: () => S.mode, state: S });
+})();
+</script>
+
+<script>
+'use strict';
+/* ================= แท็บ 2: ปรากฏการณ์โฟโตอิเล็กทริก ================= */
+(() => {
+  const U = AtomUtils, K = U.CONST, F = U.fmt, FT = U.fmtT;
+  const ISAT100 = 2.0e-6; // กระแสอิ่มตัวที่ความเข้ม 100 % (แบบจำลอง)
+  const S = { mode: 1, metal: 'Na', lam: 400, inten: 50, showTheory: true, V: 0, paused: false, t: 0,
+    pts: [], vs: [], photons: [], elecs: [], acc: 0, flash: [], arrived: 0, r: {} };
+  let sim, graph, seg, ctl = {}, blk = {}, res = {}, tab1, tab2, metalSeg = [];
+
+  function compute() {
+    const phi = K.metals[S.metal].phi, pe = U.photoelectric(S.lam, phi, S.inten);
+    const Isat = pe.emits ? ISAT100 * S.inten / 100 : 0;
+    S.r = Object.assign(pe, { phi, Kraw: pe.E - phi, Isat, I: U.photoCurrent(S.V, pe.Vs, Isat) });
+    renderResults();
+  }
+  const ptsOfMetal = () => S.pts.filter(p => p.metal === S.metal);
+  function regression1() {
+    const ps = ptsOfMetal().filter(p => p.emits), fs = new Set(ps.map(p => p.lam));
+    if (fs.size < 2) return { need: true };
+    const r = Stats.linreg(ps.map(p => p.f), ps.map(p => p.K)); return r ? r : { need: true };
+  }
+  function regression2() {
+    const ps = S.vs.filter(p => p.metal === S.metal), fs = new Set(ps.map(p => p.lam));
+    if (fs.size < 2) return { need: true };
+    const r = Stats.linreg(ps.map(p => p.f), ps.map(p => p.Vs)); return r ? r : { need: true };
+  }
+  function regHTML(r, kind) {
+    if (r.need) return `<div class="note">${kind === 1 ? 'บันทึกจุดที่ <i>f</i> &gt; <i>f</i><sub>0</sub>' : 'บันทึก <i>V<sub>s</sub></i>'} อย่างน้อย 2 ความถี่ที่ต่างกัน (โลหะ ${S.metal}) เพื่อหาความชันจากการถดถอย</div>`;
+    const warn = r.r2 < 0.98 ? '<div class="bad">✘ ข้อมูลไม่เป็นเส้นตรง — ตรวจการวัด</div>' : '';
+    return kind === 1
+      ? `<div class="formula"><b>จากการถดถอยเชิงเส้น (${r.n} จุด):</b><br>ความชัน → <i>h</i> = ${F(r.slope, 'eV·s', { sci: true })}<br>จุดตัดแกน <i>K</i> = ${F(r.intercept, 'eV')} → φ = ${F(-r.intercept, 'eV')}<br>R² = ${U.fmtNum(r.r2, 4)}</div>${warn}`
+      : `<div class="formula"><b>กราฟ <i>V<sub>s</sub></i>–<i>f</i> (${r.n} จุด):</b><br>ความชัน = <i>h</i>/<i>e</i> = ${F(r.slope, 'V·s', { sci: true })}<br>(ทฤษฎี <i>h</i>/<i>e</i> = 4.136×10<sup>−15</sup> V·s)<br>φ จากจุดตัด = ${F(-r.intercept, 'eV')} · R² = ${U.fmtNum(r.r2, 4)}</div>${warn}`;
+  }
+  function renderResults() {
+    const r = S.r, m = K.metals[S.metal];
+    const status = S.inten === 0 && r.emits ? ['ไม่มีแสงตกกระทบ (ความเข้ม 0 %) — ไม่มีโฟโตอิเล็กตรอน', 'warn-t']
+      : r.emits ? ['✔ เกิดโฟโตอิเล็กตรอน', 'ok'] : ['✘ ไม่เกิด: <i>hf</i> &lt; φ', 'bad'];
+    if (S.mode === 1) {
+      res.m1.set([
+        ['พลังงานโฟตอน <i>E</i> = <i>hf</i>', `${U.frac('1240', S.lam)} = <b>${F(r.E, 'eV')}</b>`],
+        ['ความถี่แสง <i>f</i> = <i>c</i>/λ', F(r.f, 'Hz')],
+        [`ฟังก์ชันงาน φ (${m.sym})`, F(r.phi, 'eV')],
+        ['<i>K</i><sub>max</sub> = <i>hf</i> − φ', r.emits ? `${F(r.E, 'eV')} − ${F(r.phi, 'eV')} = <b>${F(r.K, 'eV')}</b>` : 'ไม่เกิดโฟโตอิเล็กตรอน', r.emits ? '' : 'bad'],
+        ['ความถี่เทรชโฮลด์ <i>f</i><sub>0</sub> = φ/<i>h</i>', F(r.f0, 'Hz')],
+        ['ความยาวคลื่นเทรชโฮลด์ λ<sub>0</sub> = 1240/φ', F(r.lam0, 'nm')],
+        ['สถานะ', status[0], status[1]],
+        ['ความเข้มแสง', `${S.inten} % → จำนวนโฟโตอิเล็กตรอนต่อวินาทีสัมพัทธ์ ${r.emits ? S.inten : 0} % (ไม่เปลี่ยน <i>K</i><sub>max</sub>)`]
+      ], regHTML(regression1(), 1));
+    } else {
+      res.m2.set([
+        ['ความต่างศักย์ <i>V</i> (แอโนดเทียบคาโทด)', F(S.V, 'V', { dp: 1 })],
+        ['ความต่างศักย์หยุดยั้ง <i>V<sub>s</sub></i> = <i>K</i><sub>max</sub>/<i>e</i>', r.emits ? `<b>${F(r.Vs, 'V')}</b>` : 'ไม่มี (ไม่เกิดโฟโตอิเล็กตรอน)', r.emits ? '' : 'bad'],
+        ['<i>K</i><sub>max</sub>', r.emits ? F(r.K, 'eV') : 'ไม่เกิดโฟโตอิเล็กตรอน'],
+        ['กระแสอิ่มตัว <i>I</i><sub>sat</sub>', F(r.Isat, 'A')],
+        ['กระแสที่ <i>V</i> ปัจจุบัน', `<b>${F(r.I, 'A')}</b>`],
+        ['สถานะ', status[0], status[1]]
+      ], regHTML(regression2(), 2) + '<div class="note"><b>แบบจำลองแบบง่าย:</b> <i>I</i><sub>sat</sub> ∝ ความเข้มแสง เมื่อ <i>V</i> ≥ 0 และเมื่อ <i>V</i> &lt; 0 ใช้ <i>I</i> = <i>I</i><sub>sat</sub>·max(0, 1 − |<i>V</i>|/<i>V<sub>s</sub></i>) (ประมาณการกระจายพลังงานจลน์ของโฟโตอิเล็กตรอน)</div>');
+    }
+    metalSeg.forEach(s => s.set(S.metal));
+  }
+  function setMode(m) {
+    S.mode = m; seg.set(m);
+    blk.c1.hidden = blk.r1.hidden = m !== 1; blk.c2.hidden = blk.r2.hidden = m !== 2;
+    tab1.el.hidden = m !== 1; tab2.el.hidden = m !== 2;
+    ctl.lam1.set(S.lam, true); ctl.lam2.set(S.lam, true); ctl.i1.set(S.inten, true); ctl.i2.set(S.inten, true);
+    S.elecs = []; S.photons = [];
+    $('#t2-note').innerHTML = m === 1
+      ? '<b>สมการไอน์สไตน์:</b> <i>hf</i> = φ + <i>K</i><sub>max</sub> — ความถี่ของแสงกำหนดพลังงานโฟตอนแต่ละตัว ส่วนความเข้มของแสงกำหนด<b>จำนวน</b>โฟตอน (จำนวนโฟโตอิเล็กตรอน) · คลิกแผ่นโลหะด้านบนภาพเพื่อเปลี่ยนโลหะ · ฟังก์ชันงานเป็นค่าโดยประมาณ'
+      : '<b>ความต่างศักย์หยุดยั้ง:</b> <i>eV<sub>s</sub></i> = <i>K</i><sub>max</sub> — ลากบนกราฟ <i>I</i>–<i>V</i> เพื่อปรับ <i>V</i> ได้ · ความชันของกราฟ <i>V<sub>s</sub></i>–<i>f</i> = <i>h</i>/<i>e</i>';
+    compute(); TabController.updateHash();
+  }
+  const setMetal = m => { S.metal = m; S.elecs = []; compute(); };
+  const setLam = v => { S.lam = v; ctl.lam1.set(v, true); ctl.lam2.set(v, true); compute(); };
+  const setInt = v => { S.inten = v; ctl.i1.set(v, true); ctl.i2.set(v, true); compute(); };
+  const setV = v => { S.V = clamp(+(Math.round(v * 10) / 10).toFixed(1), -3, 3); ctl.V.set(S.V, true); compute(); };
+
+  function recordPoint() {
+    const r = S.r, p = { metal: S.metal, lam: S.lam, f: r.f, inten: S.inten, emits: r.emits, K: r.emits ? r.K : 0 };
+    S.pts.push(p);
+    tab1.add([S.pts.length, S.metal, S.lam, U.fmtNum(r.f / 1e14, 2), S.inten, r.emits ? U.fmtNum(r.K, 2) : 'ไม่เกิด'],
+      [S.pts.length, S.metal, S.lam, (r.f / 1e14).toFixed(3), S.inten, r.emits ? r.K.toFixed(3) : 'ไม่เกิด']);
+    UI.toast(r.emits ? `บันทึกจุด: f = ${FT(r.f, 'Hz')}, Kmax = ${FT(r.K, 'eV')}` : 'บันทึกแล้ว: ไม่เกิดโฟโตอิเล็กตรอน (ไม่ใช้ในการถดถอย)');
+    renderResults();
+  }
+  function recordVs() {
+    const r = S.r;
+    if (!r.emits) { UI.toast('ไม่เกิดโฟโตอิเล็กตรอน — ไม่มี Vs ให้บันทึก'); return; }
+    S.vs.push({ metal: S.metal, lam: S.lam, f: r.f, Vs: r.Vs });
+    tab2.add([S.vs.length, S.metal, S.lam, U.fmtNum(r.f / 1e14, 2), U.fmtNum(r.Vs, 2)], [S.vs.length, S.metal, S.lam, (r.f / 1e14).toFixed(3), r.Vs.toFixed(3)]);
+    UI.toast(`บันทึก Vs = ${FT(r.Vs, 'V')} ที่ λ = ${S.lam} nm`);
+    renderResults();
+  }
+
+  function init() {
+    sim = new CanvasView($('#t2-sim')); graph = new CanvasView($('#t2-graph'));
+    seg = UI.segmented($('#t2-modes'), { aria: 'โหมด', options: [{ v: 1, label: '1. ความถี่ ความเข้ม และ K<sub>max</sub>' }, { v: 2, label: '2. ความต่างศักย์หยุดยั้ง (I–V)' }], value: 1, onChange: v => setMode(v) });
+    const C = $('#t2-ctrl'), R = $('#t2-res');
+    blk.c1 = C.appendChild(UI.el('div', 'mode-blk')); blk.c2 = C.appendChild(UI.el('div', 'mode-blk'));
+    blk.r1 = R.appendChild(UI.el('div', 'mode-blk')); blk.r2 = R.appendChild(UI.el('div', 'mode-blk'));
+    const metalOpts = Object.values(K.metals).map(m => ({ v: m.sym, label: `${m.sym} (φ = ${m.phi.toFixed(2)} eV)` }));
+    [blk.c1, blk.c2].forEach((b, i) => {
+      b.appendChild(UI.el('div', '', '<b>โลหะ (แผ่นคาโทด)</b>'));
+      metalSeg.push(UI.segmented(b, { aria: 'เลือกโลหะ', options: metalOpts, value: S.metal, onChange: v => setMetal(v) }));
+    });
+    ctl.lam1 = UI.slider(blk.c1, { id: 't2-lam', label: 'ความยาวคลื่นแสง λ', min: 250, max: 800, step: 10, value: S.lam, unit: 'nm', onChange: setLam });
+    ctl.i1 = UI.slider(blk.c1, { id: 't2-int', label: 'ความเข้มแสง', min: 0, max: 100, step: 5, value: S.inten, unit: '%', onChange: setInt });
+    ctl.th = UI.toggle(blk.c1, { label: 'แสดงเส้นทฤษฎี K<sub>max</sub>–f', value: S.showTheory, onChange: v => { S.showTheory = v; } });
+    let br = blk.c1.appendChild(UI.el('div', 'btnrow'));
+    UI.button(br, '📌 บันทึกจุดลงกราฟ', recordPoint, 'btn primary');
+    ctl.lam2 = UI.slider(blk.c2, { id: 't2-lam2', label: 'ความยาวคลื่นแสง λ', min: 250, max: 800, step: 10, value: S.lam, unit: 'nm', onChange: setLam });
+    ctl.V = UI.slider(blk.c2, { id: 't2-V', label: 'ความต่างศักย์ <i>V</i> (แอโนด − คาโทด)', min: -3, max: 3, step: 0.1, value: S.V, unit: 'V', onChange: v => { S.V = v; compute(); } });
+    ctl.i2 = UI.slider(blk.c2, { id: 't2-int2', label: 'ความเข้มแสง', min: 0, max: 100, step: 5, value: S.inten, unit: '%', onChange: setInt });
+    br = blk.c2.appendChild(UI.el('div', 'btnrow'));
+    UI.button(br, '📌 บันทึกค่า V<sub>s</sub>', recordVs, 'btn primary');
+    res.m1 = UI.resultBox(blk.r1); res.m2 = UI.resultBox(blk.r2);
+    tab1 = UI.dataTable($('#t2-table'), { title: 'จุดที่บันทึก (กราฟ K<sub>max</sub>–f)',
+      headers: [{ html: '#', tsv: 'ครั้งที่' }, { html: 'โลหะ', tsv: 'โลหะ' }, { html: 'λ (nm)', tsv: 'λ (nm)' }, { html: 'f (×10<sup>14</sup> Hz)', tsv: 'f (x10^14 Hz)' }, { html: 'ความเข้ม (%)', tsv: 'ความเข้ม (%)' }, { html: 'K<sub>max</sub> (eV)', tsv: 'Kmax (eV)' }],
+      empty: 'กด "📌 บันทึกจุดลงกราฟ"', onClear: () => { S.pts = []; renderResults(); } });
+    tab2 = UI.dataTable($('#t2-table'), { title: 'ค่า V<sub>s</sub> ที่บันทึก (กราฟ V<sub>s</sub>–f)',
+      headers: [{ html: '#', tsv: 'ครั้งที่' }, { html: 'โลหะ', tsv: 'โลหะ' }, { html: 'λ (nm)', tsv: 'λ (nm)' }, { html: 'f (×10<sup>14</sup> Hz)', tsv: 'f (x10^14 Hz)' }, { html: 'V<sub>s</sub> (V)', tsv: 'Vs (V)' }],
+      empty: 'กด "📌 บันทึกค่า Vs" ที่หลายความยาวคลื่น', onClear: () => { S.vs = []; renderResults(); } });
+    const pb = $('#t2-pause');
+    pb.onclick = () => { S.paused = !S.paused; pb.textContent = S.paused ? '▶ เล่นต่อ' : '⏸ หยุดภาพ'; ClickAudio.click(); };
+    $('#t2-reset').onclick = () => { ClickAudio.click(); S.elecs = []; S.photons = []; setMetal('Na'); setLam(400); setInt(50); setV(0); };
+    Mission.render('t2', () => { tab1.clear(); tab2.clear(); S.pts = []; S.vs = []; renderResults(); });
+    attachPointers();
+    setMode(S.mode);
+  }
+
+  /* ---------- เรขาคณิตภาพ ---------- */
+  function geo() {
+    const w = sim.w, h = sim.h, chipH = 40 * FS, chipW = Math.min(104 * FS, (w - 30) / 3 - 6);
+    const ty = 8 + chipH + 18 * FS, tx = w * 0.1, tw = w * 0.8;
+    const th = S.mode === 2 ? (h - ty) * 0.6 : h - ty - 14;
+    const cx = tx + tw * 0.12, ax = tx + tw * 0.88, py0 = ty + th * 0.2, py1 = ty + th * 0.8;
+    return { w, h, chipH, chipW, tx, ty, tw, th, cx, ax, py0, py1, D: ax - 6 - (cx + 6), lampX: tx + tw * 0.46, lampY: ty + 16 * FS };
+  }
+  const chipRect = (g, i) => ({ x: 8 + i * (g.chipW + 6), y: 8, w: g.chipW, h: g.chipH });
+
+  function drawSim() {
+    const ctx = sim.begin(), g = geo(), r = S.r, metals = Object.values(K.metals);
+    // ป้ายเลือกโลหะ
+    metals.forEach((m, i) => {
+      const c = chipRect(g, i), sel = m.sym === S.metal, hov = sim.hover === 'M:' + m.sym;
+      Draw.glow(ctx, hov, () => { ctx.fillStyle = sel ? COL.metal : THEME.chip; Draw.rr(ctx, c.x, c.y, c.w, c.h, 8); ctx.fill(); });
+      ctx.strokeStyle = sel ? THEME.accent : THEME.border; ctx.lineWidth = sel ? 3 : 1; Draw.rr(ctx, c.x, c.y, c.w, c.h, 8); ctx.stroke();
+      Draw.text(ctx, `${m.sym}  φ=${m.phi.toFixed(2)} eV`, c.x + c.w / 2, c.y + c.h / 2, { align: 'center', size: 11, bold: true, color: sel ? '#111827' : THEME.text });
+      if (sim.focusId === 'M:' + m.sym) Draw.focusRing(ctx, c.x - 3, c.y - 3, c.w + 6, c.h + 6);
+    });
+    // สถานะ
+    const stx = g.w - 10, sty = 8 + g.chipH + 8 * FS;
+    if (S.inten === 0) Draw.text(ctx, 'ไม่มีแสงตกกระทบ', stx, sty, { align: 'right', size: 12, bold: true, color: THEME.warn });
+    else if (r.emits) Draw.text(ctx, '✔ เกิดโฟโตอิเล็กตรอน', stx, sty, { align: 'right', size: 12, bold: true, color: THEME.ok });
+    else Draw.text(ctx, '✘ ไม่เกิดโฟโตอิเล็กตรอน (hf < φ)', stx, sty, { align: 'right', size: 12, bold: true, color: THEME.bad });
+    // ตู้สุญญากาศ
+    ctx.save(); ctx.fillStyle = THEME.chip; ctx.globalAlpha = 0.6; Draw.rr(ctx, g.tx, g.ty, g.tw, g.th, 18); ctx.fill(); ctx.restore();
+    ctx.strokeStyle = THEME.muted; ctx.lineWidth = 2; Draw.rr(ctx, g.tx, g.ty, g.tw, g.th, 18); ctx.stroke();
+    Draw.text(ctx, 'ตู้สุญญากาศ', g.tx + g.tw - 10, g.ty + g.th - 12 * FS, { align: 'right', size: 10, color: THEME.muted });
+    // คาโทด (โลหะ)
+    ctx.fillStyle = COL.metal; ctx.fillRect(g.cx - 6, g.py0, 12, g.py1 - g.py0);
+    ctx.strokeStyle = COL.metalDark; ctx.lineWidth = 1; ctx.strokeRect(g.cx - 6, g.py0, 12, g.py1 - g.py0);
+    Draw.text(ctx, `${S.metal}`, g.cx, g.py0 - 22 * FS, { align: 'center', size: 12, bold: true });
+    Draw.text(ctx, `φ = ${r.phi.toFixed(2)} eV`, g.cx, g.py0 - 9 * FS, { align: 'center', size: 10, color: THEME.muted });
+    Draw.text(ctx, '− คาโทด', g.cx - 10, g.py1 + 12 * FS, { align: 'left', size: 11, bold: true, color: COL.cathode });
+    // แอโนด
+    ctx.fillStyle = COL.anode; ctx.globalAlpha = 0.75; ctx.fillRect(g.ax - 5, g.py0, 10, g.py1 - g.py0); ctx.globalAlpha = 1;
+    Draw.text(ctx, '+ แอโนด', g.ax + 10, g.py1 + 12 * FS, { align: 'right', size: 11, bold: true, color: COL.anode });
+    // หลอดไฟและลำแสง
+    const col = U.lamColor(S.lam), beamCol = col || COL.uvir;
+    ctx.fillStyle = beamCol; ctx.beginPath(); ctx.arc(g.lampX, g.lampY, 9 * FS, 0, 7); ctx.fill();
+    ctx.strokeStyle = THEME.text; ctx.lineWidth = 1; ctx.stroke();
+    Draw.text(ctx, `แสง λ = ${S.lam} nm ${col ? '' : (S.lam < 380 ? '(UV)' : '(IR)')}`, g.lampX + 14 * FS, g.lampY, { size: 11, bold: true });
+    if (S.inten > 0) {
+      ctx.save(); ctx.globalAlpha = 0.08 + 0.18 * S.inten / 100; ctx.fillStyle = beamCol;
+      ctx.beginPath(); ctx.moveTo(g.lampX - 6, g.lampY + 6); ctx.lineTo(g.cx + 6, g.py0); ctx.lineTo(g.cx + 6, g.py1); ctx.lineTo(g.lampX + 6, g.lampY + 6); ctx.closePath(); ctx.fill(); ctx.restore();
+    }
+    for (const p of S.photons) { const x = lerp(p.x0, p.x1, p.t), y = lerp(p.y0, p.y1, p.t); Draw.photon(ctx, x, y, Math.atan2(p.y1 - p.y0, p.x1 - p.x0), col || COL.photon, { len: 22, amp: 3.5, phase: S.t * 25, dash: col ? null : [3, 3], label: p.label }); }
+    for (const f of S.flash) { ctx.save(); ctx.globalAlpha = Math.max(0, 1 - f.t / 0.4); ctx.strokeStyle = THEME.bad; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(f.x, f.y, 4 + f.t * 20, 0, 7); ctx.stroke(); ctx.restore(); }
+    for (const e of S.elecs) Draw.electron(ctx, g.cx + 6 + e.x, e.y, 5.5);
+    if (r.emits && S.elecs.length) {
+      Draw.text(ctx, `Kₘₐₓ = ${FT(r.K, 'eV')}`, (g.cx + g.ax) / 2, g.py1 + 12 * FS, { align: 'center', size: 11, bold: true, color: COL.electron, bg: THEME.cvbg });
+    }
+    if (S.mode === 2) drawCircuit(ctx, g);
+  }
+  function drawCircuit(ctx, g) {
+    const yw = g.ty + g.th + (g.h - g.ty - g.th) * 0.55, xm = g.w / 2, r = S.r;
+    ctx.strokeStyle = THEME.text; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(g.cx, g.py1); ctx.lineTo(g.cx, yw); ctx.lineTo(xm - 22, yw); ctx.moveTo(xm + 22, yw); ctx.lineTo(g.ax - 70 * FS, yw); ctx.moveTo(g.ax - 30 * FS, yw); ctx.lineTo(g.ax, yw); ctx.lineTo(g.ax, g.py1); ctx.stroke();
+    // แหล่งจ่าย (ขั้วยาว = +)
+    const longRight = S.V >= 0;
+    ctx.lineWidth = 3;
+    const pl = (x, long) => { ctx.beginPath(); ctx.moveTo(x, yw - (long ? 16 : 9)); ctx.lineTo(x, yw + (long ? 16 : 9)); ctx.stroke(); };
+    pl(xm - 6, !longRight); pl(xm + 6, longRight);
+    Draw.text(ctx, '+', longRight ? xm + 16 : xm - 16, yw - 18, { align: 'center', size: 13, bold: true, color: COL.anode });
+    Draw.text(ctx, '−', longRight ? xm - 16 : xm + 16, yw - 18, { align: 'center', size: 13, bold: true, color: COL.cathode });
+    Draw.text(ctx, `V = ${FT(S.V, 'V', { dp: 1 })} ${S.V < 0 ? '(แอโนดศักย์ต่ำกว่า)' : ''}`, xm, yw + 26 * FS, { align: 'center', size: 11, bold: true });
+    // แอมมิเตอร์
+    const amx = g.ax - 50 * FS;
+    ctx.lineWidth = 2; ctx.fillStyle = THEME.cvbg; ctx.beginPath(); ctx.arc(amx, yw, 18 * FS, 0, 7); ctx.fill(); ctx.stroke();
+    Draw.text(ctx, 'A', amx, yw, { align: 'center', size: 13, bold: true });
+    Draw.text(ctx, `I = ${FT(r.I, 'A')}`, amx, yw - 28 * FS, { align: 'center', size: 11, bold: true, color: THEME.accent, bg: THEME.cvbg });
+  }
+
+  function drawGraph() {
+    const ctx = graph.begin(), r = S.r, R = { x: 0, y: 0, w: graph.w, h: graph.h };
+    if (S.mode === 1) {
+      const phi = r.phi, h = K.hEV * 1e14, f0 = r.f0 / 1e14, items = [];
+      items.push({ k: 'shade', x0: 0, x1: f0, color: COL.anode, alpha: 0.07 });
+      if (S.showTheory) {
+        items.push({ k: 'fn', f: x => h * x - phi, from: 0, to: f0, color: THEME.muted, dash: [5, 4], w: 1.5 });
+        items.push({ k: 'fn', f: x => h * x - phi, from: f0, to: 12.5, color: THEME.accent, w: 2.5 });
+      }
+      const reg = regression1();
+      if (!reg.need) items.push({ k: 'fn', f: x => reg.slope * x * 1e14 + reg.intercept, from: 0, to: 12.5, color: COL.absorb, dash: [8, 4], w: 2 });
+      const mp = ptsOfMetal();
+      items.push({ k: 'pts', pts: mp.filter(p => p.emits).map(p => [p.f / 1e14, p.K]), color: COL.electron, shape: 'square', r: 5 });
+      items.push({ k: 'pts', pts: mp.filter(p => !p.emits).map(p => [p.f / 1e14, 0]), color: COL.electron, shape: 'square', r: 5, hollow: true });
+      items.push({ k: 'vline', x: f0, color: THEME.bad, dash: [3, 3], w: 1.5, label: `f₀ = ${FT(r.f0, 'Hz')}`, dy: 0 });
+      const fx = r.f / 1e14;
+      items.push(r.emits ? { k: 'dot', x: fx, y: r.K, color: THEME.accent, ring: true, label: `Kₘₐₓ = ${FT(r.K, 'eV')}` } : { k: 'dot', x: fx, y: 0, color: THEME.bad, hollow: true, label: 'ไม่เกิด' });
+      items.push({ k: 'text', x: f0 / 2, y: -3.6, label: 'ไม่เกิดโฟโตอิเล็กตรอน', color: THEME.bad, dx: -40 });
+      const g = Graph2D.draw(ctx, R, { xr: [0, 12.5], yr: [-5, 3.2], xStep: 1, yStep: 1, xl: 'ความถี่ f (×10¹⁴ Hz)', yl: 'Kₘₐₓ (eV)', items });
+      if (S.showTheory) Draw.text(ctx, 'ความชัน = h · จุดตัดแกน f = f₀ · จุดตัดแกน K = −φ', g.L + 6, g.T + 8, { size: 10, color: THEME.muted, bg: THEME.cvbg });
+      if (!reg.need) Draw.text(ctx, '- - - เส้นถดถอยจากจุดที่บันทึก', g.R - 4, g.T + 8, { size: 10, align: 'right', color: COL.absorb, bg: THEME.cvbg });
+    } else {
+      const ymax = ISAT100 * 1e6 * 1.2, Isat = r.Isat * 1e6, Vs = r.Vs;
+      const items = [{ k: 'fn', f: V => U.photoCurrent(V, Vs, r.Isat) * 1e6, from: -3, to: 3, n: 300, color: THEME.accent, w: 2.5 }];
+      if (r.emits && S.inten > 0) items.push({ k: 'vline', x: -Vs, color: THEME.bad, dash: [4, 3], w: 1.5, label: `−Vₛ = ${FT(-Vs, 'V')}`, dy: 0 });
+      items.push({ k: 'dot', x: S.V, y: r.I * 1e6, color: COL.anode, r: 6, ring: true, label: `I = ${FT(r.I, 'A')}` });
+      const g = Graph2D.draw(ctx, R, { xr: [-3, 3], yr: [-0.1, ymax], xStep: 0.5, xl: 'ความต่างศักย์ V (V)', yl: 'กระแส I (μA)', items });
+      const px = g.X(S.V), py = g.Y(r.I * 1e6);
+      Draw.arrow(ctx, px - 30, py - 32 > g.T ? py - 32 : py + 32, px - 8, py > g.T + 40 ? py - 9 : py + 9, { color: COL.anode, w: 2 });
+      Draw.text(ctx, 'ลากบนกราฟเพื่อปรับ V', g.R - 4, g.B - 10, { size: 10, align: 'right', color: THEME.muted, bg: THEME.cvbg });
+      graph._g = g;
+    }
+  }
+
+  function attachPointers() {
+    Pointer.attach(sim, {
+      hit(x, y) { const g = geo(); for (let i = 0; i < 3; i++) { const c = chipRect(g, i); if (x >= c.x - 3 && x <= c.x + c.w + 3 && y >= c.y - 3 && y <= c.y + Math.max(c.h, 44) + 3) return 'M:' + Object.keys(K.metals)[i]; } return null; },
+      down(id) { setMetal(id.slice(2)); },
+      focusables: () => Object.keys(K.metals).map(k => 'M:' + k),
+      activate(id) { if (id) { setMetal(id.slice(2)); return true; } return false; },
+      key(k) { if (k === 'ArrowRight' || k === 'ArrowUp') { setLam(clamp(S.lam + 10, 250, 800)); return true; } if (k === 'ArrowLeft' || k === 'ArrowDown') { setLam(clamp(S.lam - 10, 250, 800)); return true; } return false; }
+    });
+    Pointer.attach(graph, {
+      hit(x, y) { if (S.mode !== 2 || !graph._g) return null; const g = graph._g; return (x >= g.L - 10 && x <= g.R + 10 && y >= g.T - 10 && y <= g.B + 10) ? 'G' : null; },
+      cursor: () => 'grab',
+      down(id, x) { setV(graph._g.invX(x)); },
+      move(id, x) { setV(graph._g.invX(x)); },
+      key(k) { if (S.mode !== 2) return false; if (k === 'ArrowRight' || k === 'ArrowUp') { setV(S.V + 0.1); return true; } if (k === 'ArrowLeft' || k === 'ArrowDown') { setV(S.V - 0.1); return true; } return false; }
+    });
+  }
+
+  function update(dt) {
+    if (S.paused || !sim.visible) return;
+    S.t += dt; const g = geo(), r = S.r;
+    // ปล่อยโฟตอนตามความเข้ม
+    S.acc += dt * 14 * S.inten / 100;
+    while (S.acc >= 1) {
+      S.acc -= 1;
+      const ty = lerp(g.py0 + 6, g.py1 - 6, Math.random());
+      S.photons.push({ x0: g.lampX, y0: g.lampY + 8, x1: g.cx + 7, y1: ty, t: 0, dur: 0.75, label: S.photons.length % 3 === 0 });
+    }
+    for (const p of S.photons) p.t += dt / p.dur;
+    const arrived = S.photons.filter(p => p.t >= 1); S.photons = S.photons.filter(p => p.t < 1);
+    for (const p of arrived) {
+      if (r.emits && S.elecs.length < 220) {
+        const Ke = S.mode === 2 ? r.K * Math.random() : r.K * (0.85 + 0.15 * Math.random());
+        S.elecs.push({ x: 0, y: p.y1, v: 110 * Math.sqrt(Ke) + (S.mode === 1 ? 18 : 0), vy: (Math.random() - 0.5) * 16 });
+        ClickAudio.hit();
+      } else S.flash.push({ x: p.x1, y: p.y1, t: 0 });
+    }
+    S.flash.forEach(f => f.t += dt); S.flash = S.flash.filter(f => f.t < 0.4);
+    // อิเล็กตรอนในสนาม: a = c·V/(2D) ทำให้ v² = c(K + eV·x/D)
+    const a = S.mode === 2 ? 110 * 110 * S.V / (2 * Math.max(g.D, 1)) : 0;
+    for (const e of S.elecs) { e.v += a * dt; e.x += e.v * dt; e.y = clamp(e.y + e.vy * dt, g.py0 - 20, g.py1 + 20); }
+    S.elecs = S.elecs.filter(e => e.x >= 0 && e.x <= g.D);
+  }
+  function draw() { if (sim.visible) drawSim(); if (graph.visible) drawGraph(); }
+  Tabs.register('t2', { init, start() { }, stop() { }, update, draw, setMode, getMode: () => S.mode, state: S, ISAT100 });
+})();
+
+/* ================= แท็บ 3: ทวิภาวะของคลื่นและอนุภาค ================= */
+(() => {
+  const U = AtomUtils, K = U.CONST, F = U.fmt, FT = U.fmtT;
+  const YMM = 10, NB = 100; // ฉากแสดงช่วง ±10 mm
+  const mulberry = seed => () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+  const S = { mode: 1, lam: 500, dmm: 0.20, L: 1.0, showTheory: true, cont: false, fast: false, paused: false, t: 0,
+    dots: [], bins: new Array(NB).fill(0), fly: [], acc: 0, rng: mulberry(20261128),
+    part: 'electron', V: 100, m: 0.145, v: 30, cmp: true, lanePhase: 0, r: {} };
+  let sim, graph, seg, pseg, ctl = {}, blk = {}, res = {}, ctab, contBtn;
+
+  const PART = { photon: 'โฟตอน (400 nm)', electron: 'อิเล็กตรอน', proton: 'โปรตอน', ball: 'ลูกบอล' };
+  function particleData(kind) {
+    if (kind === 'photon') { const lam = 400e-9; return { kind, name: PART.photon, mass: 0, p: U.photonMomentum(lam), lam, v: K.c }; }
+    if (kind === 'ball') { const p = S.m * S.v; return { kind, name: PART.ball, mass: S.m, p, lam: U.debroglieWavelength(p), v: S.v }; }
+    const m = kind === 'electron' ? K.me : K.mp, p = U.momentumFromV(m, S.V);
+    return { kind, name: PART[kind], mass: m, p, lam: U.debroglieWavelength(p), v: p / m };
+  }
+  const observable = d => d.kind === 'photon' ? 'ได้ (ใช้ช่องแคบ/เกรตติง)' : d.lam >= 1e-13 ? 'ได้ (λ เทียบได้กับระยะห่างอะตอมในผลึก)' : 'ไม่ได้ (λ เล็กเกินไป)';
+
+  function compute() {
+    const lamM = S.lam * 1e-9, dM = S.dmm * 1e-3;
+    S.r.dy = U.fringeSpacing(lamM, dM, S.L); S.r.p = U.photonMomentum(lamM);
+    S.r.cur = particleData(S.part);
+    renderResults();
+  }
+  function renderResults() {
+    const r = S.r;
+    if (S.mode === 1) {
+      const dymm = r.dy * 1e3;
+      res.m1.set([
+        ['ความยาวคลื่น λ', F(S.lam, 'nm')],
+        ['ระยะห่างระหว่างช่อง <i>d</i>', F(S.dmm, 'mm')],
+        ['ระยะถึงฉาก <i>L</i>', `${U.fmtNum(S.L, 1)} m`],
+        ['ระยะห่างแถบสว่าง Δ<i>y</i>', `<b>${F(dymm, 'mm')}</b>`],
+        ['จำนวนอนุภาคที่ยิงแล้ว', `${S.dots.length}`],
+        ['แถบสว่างกลาง', '<i>y</i> = 0 mm'],
+        ['แถบสว่างแถบแรก', `<i>y</i> = ±${F(dymm, 'mm')}`],
+        ['แถบมืดแถบแรก', `<i>y</i> = ±${F(dymm / 2, 'mm')}`],
+        ['โมเมนตัมโฟตอน <i>p</i> = <i>h</i>/λ', F(r.p, 'kg·m/s', { zeroTiny: false })],
+        ['พลังงานโฟตอน <i>E</i> = <i>hf</i>', F(U.photonEnergyEV(S.lam), 'eV')]
+      ], `<div class="formula">Δ<i>y</i> = ${U.frac('λ<i>L</i>', '<i>d</i>')} = ${U.frac(`(${S.lam}×10<sup>−9</sup> m)(${U.fmtNum(S.L, 1)} m)`, `${U.fmtNum(S.dmm, 2)}×10<sup>−3</sup> m`)} = <b>${F(dymm, 'mm')}</b></div>`);
+    } else {
+      const d = r.cur;
+      const rows = [['ชนิดอนุภาค', d.name]];
+      if (d.kind !== 'ball') rows.push(['มวล', F(d.mass, 'kg', { zeroTiny: false })], ['ความต่างศักย์เร่ง <i>V</i>', `${S.V} V`], ['พลังงานจลน์ <i>K</i> = <i>eV</i>', `${S.V} eV = ${F(K.e * S.V, 'J', { zeroTiny: false })}`], ['อัตราเร็ว <i>v</i>', F(d.v, 'm/s')]);
+      else rows.push(['มวล <i>m</i>', F(S.m, 'kg', { dp: 3 })], ['อัตราเร็ว <i>v</i>', F(S.v, 'm/s', { dp: 0 })]);
+      rows.push(['โมเมนตัม <i>p</i>', F(d.p, 'kg·m/s', { zeroTiny: false })], ['ความยาวคลื่นเดอบรอย λ = <i>h</i>/<i>p</i>', `<b>${lamHTML(d.lam)}</b>`], ['สังเกตการเลี้ยวเบนได้หรือไม่', observable(d)]);
+      const sub = d.kind === 'ball' ? `λ = ${U.frac('<i>h</i>', '<i>mv</i>')} = ${U.frac('6.626×10<sup>−34</sup>', `(${S.m.toFixed(3)})(${S.v})`)} = ${lamHTML(d.lam)}`
+        : `λ = ${U.frac('<i>h</i>', '√(2<i>meV</i>)')} = ${U.frac('6.626×10<sup>−34</sup>', `√(2 × ${F(d.mass, '', { zeroTiny: false })} × 1.602×10<sup>−19</sup> × ${S.V})`)} = ${lamHTML(d.lam)}`;
+      const ex = d.kind === 'electron' ? `<br>สูตรลัด: λ ≈ 1.226/√<i>V</i> nm = 1.226/√${S.V} = ${U.fmtNum(1.226 / Math.sqrt(S.V), 3)} nm` : '';
+      res.m2.set(rows, `<div class="formula">${sub}${ex}</div>`);
+      const list = ['photon', 'electron', 'proton', 'ball'].map(particleData);
+      ctab.setAll(list.map(x => ({
+        html: [x.name + (x.kind === 'electron' || x.kind === 'proton' ? ` (V = ${S.V} V)` : x.kind === 'ball' ? ` (${S.m.toFixed(3)} kg, ${S.v} m/s)` : ''), x.mass ? F(x.mass, 'kg', { zeroTiny: false, dp: x.kind === 'ball' ? 3 : 2 }) : '0 (ไม่มีมวลนิ่ง)', lamHTML(x.lam), observable(x)],
+        tsv: [x.name, x.mass ? x.mass.toExponential(3) : '0', x.lam.toExponential(3), observable(x)]
+      })));
+    }
+  }
+  // แสดง λ ตามขนาด: ช่วงอะตอม → nm, เล็กมาก → ×10ⁿ m
+  function lamHTML(l, txt) {
+    if (!Number.isFinite(l)) return '—';
+    if (l >= 1e-11 && l < 1e-5) { const nm = l * 1e9; return (txt ? FT : F)(nm, 'nm', { dp: nm < 1 ? 3 : nm < 10 ? 2 : 0 }) + (txt ? '' : ` = ${F(l, 'm', { zeroTiny: false, sci: true })}`); }
+    return (txt ? FT : F)(l, 'm', { zeroTiny: false, sci: true });
+  }
+  function setMode(m) {
+    S.mode = m; seg.set(m);
+    blk.c1.hidden = blk.r1.hidden = m !== 1; blk.c2.hidden = blk.r2.hidden = m !== 2; ctab.el.hidden = m !== 2;
+    $('#t3-note').innerHTML = m === 1
+      ? '<b>ทวิภาวะ:</b> แต่ละอนุภาคปรากฏเป็นจุดเดียวแบบสุ่ม (ลักษณะอนุภาค) แต่เมื่อสะสมจำนวนมาก จุดจัดเรียงเป็นลายแทรกสอด (ลักษณะคลื่น) · ความเข้มบนฉากโดยประมาณ <i>I</i>(<i>y</i>) ∝ cos²(π<i>dy</i>/λ<i>L</i>) ไม่รวมผลของความกว้างช่อง · อิเล็กตรอนให้ลายแบบเดียวกันเมื่อใช้ λ เดอบรอยของอิเล็กตรอน · ภาพด้านข้างไม่ได้วาดตามสเกล'
+      : '<b>ความยาวคลื่นเดอบรอย:</b> λ = <i>h</i>/<i>p</i> = <i>h</i>/<i>mv</i> · ความยาวคลื่นของวัตถุมหภาคเล็กมากจนไม่สามารถสังเกตการเลี้ยวเบนได้ จึงเห็นเป็นอนุภาคเท่านั้น · ลูกคลื่นในภาพปรับสเกลแบบลอการิทึมเพื่อให้มองเห็น';
+    compute(); TabController.updateHash();
+  }
+  function clearScreen() { S.dots = []; S.bins = new Array(NB).fill(0); S.fly = []; S.rng = mulberry(20261128); renderResults(); }
+  // สุ่มตำแหน่งตามการแจกแจง cos² (rejection sampling)
+  function sampleY() {
+    const lamM = S.lam * 1e-9, dM = S.dmm * 1e-3;
+    for (let i = 0; i < 1000; i++) { const y = (S.rng() * 2 - 1) * YMM; if (S.rng() < U.fringeIntensity(y * 1e-3, lamM, dM, S.L)) return y; }
+    return 0;
+  }
+  function fireOne() {
+    const y = sampleY();
+    S.fly.push({ y, slit: S.rng() < 0.5 ? -1 : 1, t: 0, u: S.rng() });
+    if (S.fly.length > 120) land(S.fly.shift());
+  }
+  function land(p) {
+    S.dots.push({ y: p.y, u: p.u });
+    const b = clamp(Math.floor((p.y + YMM) / (2 * YMM) * NB), 0, NB - 1); S.bins[b]++;
+    if (S.dots.length % 10 === 0 || !S.cont) renderResults();
+  }
+
+  function init() {
+    sim = new CanvasView($('#t3-sim')); graph = new CanvasView($('#t3-graph'));
+    seg = UI.segmented($('#t3-modes'), { aria: 'โหมด', options: [{ v: 1, label: '1. โฟตอนและการแทรกสอดสองช่อง' }, { v: 2, label: '2. ความยาวคลื่นเดอบรอย' }], value: 1, onChange: v => setMode(v) });
+    const C = $('#t3-ctrl'), R = $('#t3-res');
+    blk.c1 = C.appendChild(UI.el('div', 'mode-blk')); blk.c2 = C.appendChild(UI.el('div', 'mode-blk'));
+    blk.r1 = R.appendChild(UI.el('div', 'mode-blk')); blk.r2 = R.appendChild(UI.el('div', 'mode-blk'));
+    ctl.lam = UI.slider(blk.c1, { id: 't3-lam', label: 'ความยาวคลื่น λ', min: 400, max: 700, step: 10, value: S.lam, unit: 'nm', onChange: v => { S.lam = v; clearScreen(); compute(); } });
+    ctl.d = UI.slider(blk.c1, { id: 't3-d', label: 'ระยะห่างระหว่างช่อง <i>d</i>', min: 0.10, max: 0.50, step: 0.05, value: S.dmm, unit: 'mm', onChange: v => { S.dmm = v; clearScreen(); compute(); } });
+    blk.c1.appendChild(UI.el('p', 'scale-note', 'ระยะถึงฉาก <i>L</i> คงที่ 1.0 m · เปลี่ยน λ หรือ d แล้วฉากจะล้างอัตโนมัติ'));
+    let br = blk.c1.appendChild(UI.el('div', 'btnrow'));
+    UI.button(br, '▶ ยิงทีละอนุภาค', () => fireOne(), 'btn primary');
+    contBtn = UI.button(br, '⏩ ยิงต่อเนื่อง', () => { S.cont = !S.cont; contBtn.innerHTML = S.cont ? '⏹ หยุดยิง' : '⏩ ยิงต่อเนื่อง'; contBtn.setAttribute('aria-pressed', String(S.cont)); });
+    UI.button(br, '⟲ ล้างฉาก', () => clearScreen());
+    blk.c1.appendChild(UI.el('div', '', '<b>อัตราการยิงต่อเนื่อง</b>'));
+    ctl.speed = UI.segmented(blk.c1, { aria: 'อัตราการยิง', options: [{ v: false, label: 'ช้า (10 อนุภาค/วินาที)' }, { v: true, label: 'เร็ว (80 อนุภาค/วินาที)' }], value: S.fast, onChange: v => { S.fast = v; } });
+    ctl.th = UI.toggle(blk.c1, { label: 'แสดงเส้นทฤษฎี I(y)', value: S.showTheory, onChange: v => { S.showTheory = v; } });
+    blk.c2.appendChild(UI.el('div', '', '<b>ชนิดอนุภาค</b>'));
+    pseg = UI.segmented(blk.c2, { aria: 'ชนิดอนุภาค', options: [{ v: 'electron', label: 'อิเล็กตรอน' }, { v: 'proton', label: 'โปรตอน' }, { v: 'ball', label: 'ลูกบอล' }], value: S.part, onChange: v => setPart(v) });
+    ctl.V = UI.slider(blk.c2, { id: 't3-V', label: 'ความต่างศักย์เร่ง <i>V</i>', min: 1, max: 500, step: 1, value: S.V, unit: 'V', onChange: v => { S.V = v; compute(); } });
+    ctl.m = UI.slider(blk.c2, { id: 't3-m', label: 'มวลลูกบอล <i>m</i>', min: 0.100, max: 1.000, step: 0.005, value: S.m, unit: 'kg', onChange: v => { S.m = v; compute(); } });
+    ctl.v = UI.slider(blk.c2, { id: 't3-v', label: 'อัตราเร็วลูกบอล <i>v</i>', min: 1, max: 100, step: 1, value: S.v, unit: 'm/s', onChange: v => { S.v = v; compute(); } });
+    ctl.cmp = UI.toggle(blk.c2, { label: 'เปรียบเทียบโฟตอน 400 nm', value: S.cmp, onChange: v => { S.cmp = v; } });
+    res.m1 = UI.resultBox(blk.r1); res.m2 = UI.resultBox(blk.r2);
+    ctab = UI.dataTable($('#t3-table'), { title: 'ตารางเปรียบเทียบ', clearable: false,
+      headers: [{ html: 'อนุภาค', tsv: 'อนุภาค' }, { html: 'มวล', tsv: 'มวล (kg)' }, { html: 'λ', tsv: 'λ (m)' }, { html: 'สังเกตการเลี้ยวเบนได้หรือไม่', tsv: 'สังเกตการเลี้ยวเบนได้หรือไม่' }] });
+    const pb = $('#t3-pause');
+    pb.onclick = () => { S.paused = !S.paused; pb.textContent = S.paused ? '▶ เล่นต่อ' : '⏸ หยุดภาพ'; ClickAudio.click(); };
+    $('#t3-reset').onclick = () => { ClickAudio.click(); if (S.mode === 1) { S.cont = false; contBtn.innerHTML = '⏩ ยิงต่อเนื่อง'; ctl.lam.set(500, true); ctl.d.set(0.20, true); S.lam = 500; S.dmm = 0.20; clearScreen(); compute(); } else { ctl.V.set(100, true); ctl.m.set(0.145, true); ctl.v.set(30, true); S.V = 100; S.m = 0.145; S.v = 30; setPart('electron'); } };
+    Mission.render('t3', () => { clearScreen(); });
+    attachPointers();
+    setPart(S.part, true);
+    setMode(S.mode);
+  }
+  function setPart(v, silent) {
+    S.part = v; pseg.set(v);
+    ctl.V.el.hidden = v === 'ball'; ctl.m.el.hidden = ctl.v.el.hidden = v !== 'ball';
+    if (!silent) compute();
+  }
+
+  /* ---------- ภาพ โหมด 1 ---------- */
+  function geo1() {
+    const w = sim.w, h = sim.h, T = 22 * FS, B = h - 22 * FS;
+    const srcX = 22, barX = w * 0.2, sideX = w * 0.5, px = w * 0.56, pw = Math.max(60, w * 0.44 - 92 * FS);
+    const cy = (T + B) / 2, Ymap = y => cy - y / YMM * (B - T) / 2;
+    const sep = 10 + S.dmm * 70;
+    return { w, h, T, B, srcX, barX, sideX, px, pw, cy, Ymap, sep };
+  }
+  function draw1() {
+    const ctx = sim.begin(), g = geo1(), col = U.lamColor(S.lam) || COL.photon, dymm = S.r.dy * 1e3;
+    // แหล่งกำเนิด
+    ctx.fillStyle = col; ctx.beginPath(); ctx.arc(g.srcX, g.cy, 9 * FS, 0, 7); ctx.fill(); ctx.strokeStyle = THEME.text; ctx.lineWidth = 1; ctx.stroke();
+    Draw.text(ctx, 'แหล่งกำเนิด', g.srcX - 8, g.cy + 22 * FS, { size: 10, color: THEME.muted });
+    // ฉากสองช่อง
+    ctx.fillStyle = THEME.level;
+    const sw = 6, top1 = g.cy - g.sep / 2 - sw / 2, bot1 = g.cy - g.sep / 2 + sw / 2, top2 = g.cy + g.sep / 2 - sw / 2, bot2 = g.cy + g.sep / 2 + sw / 2;
+    ctx.fillRect(g.barX - 3, g.T, 6, top1 - g.T); ctx.fillRect(g.barX - 3, bot1, 6, top2 - bot1); ctx.fillRect(g.barX - 3, bot2, 6, g.B - bot2);
+    Draw.arrow(ctx, g.barX + 14, g.cy - g.sep / 2, g.barX + 14, g.cy + g.sep / 2, { color: THEME.muted, w: 1.2, both: true, head: 5 });
+    Draw.text(ctx, `d = ${FT(S.dmm, 'mm')}`, g.barX + 20, g.cy, { size: 10, color: THEME.muted });
+    Draw.text(ctx, 'สองช่อง', g.barX, g.T - 10 * FS, { size: 10, align: 'center', color: THEME.muted });
+    // ฉาก (มองด้านข้าง)
+    ctx.fillStyle = THEME.muted; ctx.fillRect(g.sideX - 2, g.T, 4, g.B - g.T);
+    Draw.text(ctx, `ฉาก (L = ${U.fmtNum(S.L, 1)} m)`, g.sideX, g.T - 10 * FS, { size: 10, align: 'center', color: THEME.muted });
+    // อนุภาคที่กำลังบิน
+    for (const p of S.fly) {
+      const sy = g.cy + p.slit * g.sep / 2, ty = g.Ymap(p.y);
+      let x, y, ang;
+      if (p.t < 0.5) { const q = p.t / 0.5; x = lerp(g.srcX, g.barX, q); y = lerp(g.cy, sy, q); ang = Math.atan2(sy - g.cy, g.barX - g.srcX); }
+      else { const q = (p.t - 0.5) / 0.5; x = lerp(g.barX, g.sideX, q); y = lerp(sy, ty, q); ang = Math.atan2(ty - sy, g.sideX - g.barX); }
+      Draw.photon(ctx, x, y, ang, col, { len: 16, amp: 3, waves: 2, phase: S.t * 30, label: false });
+    }
+    // ฉากด้านหน้า (จุดสะสม)
+    ctx.fillStyle = '#05070D'; Draw.rr(ctx, g.px, g.T, g.pw, g.B - g.T, 6); ctx.fill();
+    if (S.showTheory) {
+      const lamM = S.lam * 1e-9, dM = S.dmm * 1e-3;
+      for (let yy = g.T; yy < g.B; yy += 2) {
+        const ymm = (g.cy - yy) / ((g.B - g.T) / 2) * YMM, I = U.fringeIntensity(ymm * 1e-3, lamM, dM, S.L);
+        ctx.globalAlpha = I * 0.22; ctx.fillStyle = col; ctx.fillRect(g.px, yy, g.pw, 2);
+      }
+      ctx.globalAlpha = 1;
+    }
+    ctx.fillStyle = col;
+    const r = Math.max(1.2, 1.6 * FS);
+    for (const d of S.dots) { ctx.globalAlpha = 0.9; ctx.fillRect(g.px + 3 + d.u * (g.pw - 6) - r / 2, g.Ymap(d.y) - r / 2, r, r); }
+    ctx.globalAlpha = 1;
+    if (sim.hover === 'F') { ctx.save(); ctx.strokeStyle = THEME.accent; ctx.lineWidth = 2; ctx.shadowColor = THEME.accent; ctx.shadowBlur = 12; Draw.rr(ctx, g.px, g.T, g.pw, g.B - g.T, 6); ctx.stroke(); ctx.restore(); }
+    if (sim.focusId === 'F') Draw.focusRing(ctx, g.px - 3, g.T - 3, g.pw + 6, g.B - g.T + 6);
+    Draw.text(ctx, `ภาพบนฉาก (±${YMM} mm) · ${S.dots.length} จุด`, g.px, g.T - 10 * FS, { size: 10, color: THEME.muted });
+    // ป้ายสว่าง/มืด + Δy
+    const lx = g.px + g.pw + 6;
+    const lab = (ymm, s, c) => { const y = g.Ymap(ymm); ctx.strokeStyle = c; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(g.px + g.pw - 6, y); ctx.lineTo(lx, y); ctx.stroke(); Draw.text(ctx, s, lx + 2, y, { size: 10, bold: true, color: c }); };
+    if (dymm < YMM) {
+      lab(0, 'สว่าง (กลาง)', THEME.text); lab(dymm / 2, 'มืด', THEME.muted); lab(dymm, 'สว่าง (แถบที่ 1)', THEME.text);
+      const ax = g.px + g.pw - 14;
+      Draw.arrow(ctx, ax, g.Ymap(0), ax, g.Ymap(dymm), { color: '#FBBF24', w: 2, both: true, head: 6 });
+      Draw.text(ctx, `Δy = ${FT(dymm, 'mm')}`, ax - 4, (g.Ymap(0) + g.Ymap(dymm)) / 2, { size: 11, bold: true, align: 'right', color: '#111827', bg: '#FBBF24' });
+    }
+  }
+  function graph1() {
+    const ctx = graph.begin(), N = S.dots.length;
+    const lamM = S.lam * 1e-9, dM = S.dmm * 1e-3, k = Math.PI * dM / (lamM * S.L) * 1e-3; // ต่อ mm
+    // ความกว้างช่องฮิสโทแกรม = Δy/6 เพื่อให้เห็นลายได้ทุกค่า λ และ d
+    // ช่องกึ่งกลางอยู่ที่ y = 0, ±bw, ±2bw … (แถบสว่างตรงกึ่งกลางช่อง)
+    const bw = Math.max(2 * YMM / 120, S.r.dy * 1e3 / 6), half = Math.floor(YMM / bw), nb = 2 * half + 1, bins = new Array(nb).fill(0);
+    for (const d of S.dots) { const i = Math.round(d.y / bw) + half; if (i >= 0 && i < nb) bins[i]++; }
+    const Z = YMM + Math.sin(2 * k * YMM) / (2 * k); // ∫cos² dy บน ±YMM
+    const norm = N > 0 ? N * bw / Z : 1;
+    const items = [];
+    if (N > 0) items.push({ k: 'bars', bw, pts: bins.map((c, i) => [(i - half) * bw, c / norm]), color: U.lamColor(S.lam) || COL.photon, alpha: 0.7 });
+    if (S.showTheory || N === 0) items.push({ k: 'fn', f: y => U.fringeIntensity(y * 1e-3, lamM, dM, S.L), from: -YMM, to: YMM, n: 600, color: THEME.text, w: 1.8, dash: N > 0 ? [5, 3] : null });
+    const g = Graph2D.draw(ctx, { x: 0, y: 0, w: graph.w, h: graph.h }, { xr: [-YMM, YMM], yr: [0, Math.max(1.4, Math.ceil(Math.max(0, ...bins) / norm * 1.1 * 2) / 2)], xStep: 2, noZeroX: true, yStep: 0.5, xl: 'ตำแหน่งบนฉาก y (mm)', yl: 'ความเข้มสัมพัทธ์', items });
+    Draw.text(ctx, N > 0 ? `แท่ง = จำนวนจุดที่สะสม (${N} จุด) · เส้นประ = I(y) ∝ cos²(πdy/λL)` : 'เส้นทฤษฎี I(y) ∝ cos²(πdy/λL) — ยิงอนุภาคเพื่อสะสมจุด', g.L + 6, g.T + 6, { size: 10, color: THEME.muted, bg: THEME.cvbg });
+  }
+
+  /* ---------- ภาพ โหมด 2 ---------- */
+  const E0 = -36, E1 = -5;
+  function draw2() {
+    const ctx = sim.begin(), w = sim.w, h = sim.h, L = 24, R = w - 24, by = Math.max(84 * FS, h * 0.3);
+    const X = l => L + (clamp(Math.log10(l), E0, E1) - E0) / (E1 - E0) * (R - L);
+    Draw.text(ctx, 'ความยาวคลื่น λ (m) — มาตราส่วนลอการิทึม', L, 14 * FS, { size: 12, bold: true });
+    // แถบ
+    ctx.fillStyle = THEME.chip; ctx.fillRect(L, by - 6, R - L, 12); ctx.strokeStyle = THEME.border; ctx.strokeRect(L, by - 6, R - L, 12);
+    for (let nm = 400; nm < 700; nm += 5) { ctx.fillStyle = U.lamColor(nm); ctx.fillRect(X(nm * 1e-9), by - 6, Math.max(1, X((nm + 5) * 1e-9) - X(nm * 1e-9)), 12); }
+    ctx.fillStyle = THEME.muted; ctx.font = font(10); ctx.textAlign = 'center';
+    for (let e = -35; e <= -5; e += 5) { const x = X(Math.pow(10, e)); ctx.fillRect(x, by + 6, 1, 5); ctx.fillText('10' + U.supTxt(e), x, by + 20 * FS); }
+    [[1e-10, 'ขนาดอะตอม ~10⁻¹⁰ m'], [1e-15, 'นิวเคลียส ~10⁻¹⁵ m']].forEach(([l, s]) => { const x = X(l); ctx.save(); ctx.setLineDash([3, 3]); ctx.strokeStyle = THEME.muted; ctx.beginPath(); ctx.moveTo(x, by - 10); ctx.lineTo(x, by + 30 * FS); ctx.stroke(); ctx.restore(); Draw.text(ctx, s, x, by + 34 * FS, { size: 9, align: 'center', color: THEME.muted }); });
+    // ตัวชี้อนุภาค
+    const list = ['photon', 'electron', 'proton', 'ball'].map(particleData);
+    list.forEach((d, i) => {
+      const x = X(d.lam), up = i % 2 === 0, sel = d.kind === S.part, hov = sim.hover === 'P:' + d.kind;
+      const c = d.kind === 'photon' ? COL.photon : d.kind === 'electron' ? COL.electron : d.kind === 'proton' ? COL.anode : '#B45309';
+      if (d.kind === 'photon' && !S.cmp) return;
+      const yT = up ? by - 14 : by + 52 * FS;
+      Draw.glow(ctx, hov || sel, () => { ctx.fillStyle = c; ctx.beginPath(); if (up) { ctx.moveTo(x, by - 7); ctx.lineTo(x - 6, yT); ctx.lineTo(x + 6, yT); } else { ctx.moveTo(x, by + 7); ctx.lineTo(x - 6, by + 18); ctx.lineTo(x + 6, by + 18); } ctx.closePath(); ctx.fill(); });
+      const txt = `${d.kind === 'photon' ? 'โฟตอน 400 nm' : PART[d.kind]}: ${lamHTML(d.lam, true)}`;
+      Draw.text(ctx, txt, clamp(x, L + 70 * FS, R - 70 * FS), up ? yT - 10 * FS - (i === 2 ? 14 * FS : 0) : by + 60 * FS + (i === 3 ? 14 * FS : 0), { size: 10, bold: sel, align: 'center', color: c, bg: sel ? THEME.chip : null });
+    });
+    // เลนอนุภาคที่วิ่ง + คลื่นเดอบรอย
+    const lanes = [particleData(S.part)]; if (S.cmp) lanes.push(particleData('photon'));
+    const ly0 = by + 100 * FS, lh = Math.max(40, (h - ly0 - 16) / lanes.length);
+    lanes.forEach((d, i) => {
+      const y = ly0 + lh * (i + 0.5), c = d.kind === 'photon' ? COL.photon : d.kind === 'electron' ? COL.electron : d.kind === 'proton' ? COL.anode : '#B45309';
+      const visLam = 5 + (Math.log10(d.lam) - E0) / (E1 - E0) * 75;
+      const x = L + ((S.lanePhase * (d.kind === 'ball' ? 60 : 110) + i * 80) % (R - L));
+      ctx.save(); ctx.strokeStyle = c; ctx.lineWidth = 2; ctx.beginPath();
+      const span = Math.min(170, R - L), amp = d.kind === 'ball' ? 2 : 10;
+      for (let k = 0; k <= 160; k++) { const t = k / 160, xx = x - span + t * span, env = Math.sin(Math.PI * t); const yy = y + amp * env * Math.sin(2 * Math.PI * (t * span) / visLam); k ? ctx.lineTo(xx, yy) : ctx.moveTo(xx, yy); }
+      ctx.stroke(); ctx.restore();
+      if (d.kind === 'electron') Draw.electron(ctx, x, y, 7);
+      else if (d.kind === 'photon') { ctx.fillStyle = c; ctx.beginPath(); ctx.arc(x, y, 5, 0, 7); ctx.fill(); Draw.text(ctx, 'γ', x, y - 14, { align: 'center', size: 12, bold: true, color: c }); }
+      else if (d.kind === 'proton') { ctx.fillStyle = c; ctx.beginPath(); ctx.arc(x, y, 8 * FS, 0, 7); ctx.fill(); Draw.text(ctx, '+', x, y, { align: 'center', size: 11, bold: true, color: '#fff' }); }
+      else { ctx.fillStyle = c; ctx.beginPath(); ctx.arc(x, y, 13 * FS, 0, 7); ctx.fill(); }
+      Draw.text(ctx, `${d.name}: λ = ${lamHTML(d.lam, true)}${d.kind === 'ball' ? ' (ลูกคลื่นเล็กเกินกว่าจะเห็น)' : ''}`, L, y - lh * 0.42, { size: 10, color: THEME.muted });
+    });
+    Draw.text(ctx, 'ลูกคลื่นวาดด้วยสเกลลอการิทึม (ปรับสเกล) · คลิกตัวชี้บนแถบเพื่อเลือกอนุภาค', R, h - 8 * FS, { size: 9, align: 'right', color: THEME.muted });
+    sim._X = X; sim._by = by;
+  }
+  function graph2() {
+    const ctx = graph.begin(), R = { x: 0, y: 0, w: graph.w, h: graph.h }, d = S.r.cur;
+    if (d.kind === 'ball') {
+      const f = v => U.debroglieWavelength(S.m * v) / 1e-34;
+      Graph2D.draw(ctx, R, { xr: [0, 100], yr: [0, Math.min(70, f(1) * 1.05)], xl: 'อัตราเร็ว v (m/s)', yl: 'λ (×10⁻³⁴ m)',
+        items: [{ k: 'fn', f, from: 1, to: 100, color: '#B45309', w: 2.5 }, { k: 'dot', x: S.v, y: f(S.v), color: THEME.accent, ring: true, label: `λ = ${lamHTML(d.lam, true)}` }] });
+    } else {
+      const m = d.kind === 'electron' ? K.me : K.mp, sc = d.kind === 'electron' ? 1e-9 : 1e-12, un = d.kind === 'electron' ? 'nm' : 'pm';
+      const f = V => U.particleWavelengthFromV(m, V) / sc;
+      Graph2D.draw(ctx, R, { xr: [0, 500], yr: [0, f(1) * 0.45], xl: 'ความต่างศักย์เร่ง V (V)', yl: `λ (${un})`,
+        items: [{ k: 'fn', f, from: 1, to: 500, n: 400, color: d.kind === 'electron' ? COL.electron : COL.anode, w: 2.5 }, { k: 'dot', x: S.V, y: f(S.V), color: THEME.accent, ring: true, label: `V = ${S.V} V: λ = ${FT(f(S.V), un, { dp: 3 })}` }] });
+    }
+  }
+
+  function attachPointers() {
+    Pointer.attach(sim, {
+      hit(x, y) {
+        if (S.mode === 1) { const g = geo1(); return (x >= g.px - 6 && x <= g.px + g.pw + 6 && y >= g.T && y <= g.B) || Math.hypot(x - g.srcX, y - g.cy) < 24 ? 'F' : null; }
+        if (!sim._X) return null;
+        for (const d of ['electron', 'proton', 'ball']) { const px = sim._X(particleData(d).lam); if (Math.abs(x - px) < 22 && Math.abs(y - sim._by) < 44) return 'P:' + d; }
+        return null;
+      },
+      down(id) { if (id === 'F') fireOne(); else setPart(id.slice(2)); },
+      focusables: () => S.mode === 1 ? ['F'] : ['P:electron', 'P:proton', 'P:ball'],
+      activate(id) { if (S.mode === 1) { fireOne(); return true; } if (id) { setPart(id.slice(2)); return true; } return false; },
+      key(k) {
+        const up = k === 'ArrowRight' || k === 'ArrowUp', dn = k === 'ArrowLeft' || k === 'ArrowDown'; if (!up && !dn) return false;
+        if (S.mode === 1) ctl.lam.set(S.lam + (up ? 10 : -10));
+        else if (S.part === 'ball') ctl.v.set(S.v + (up ? 1 : -1)); else ctl.V.set(S.V + (up ? 1 : -1));
+        return true;
+      }
+    });
+  }
+  function update(dt) {
+    if (S.paused) return;
+    S.t += dt; S.lanePhase += dt;
+    if (S.mode !== 1) return;
+    if (S.cont) { S.acc += dt * (S.fast ? 80 : 10); while (S.acc >= 1) { S.acc -= 1; fireOne(); } }
+    const sp = S.fast && S.cont ? 2.4 : 1.4;
+    for (const p of S.fly) p.t += dt * sp;
+    const done = S.fly.filter(p => p.t >= 1); S.fly = S.fly.filter(p => p.t < 1);
+    done.forEach(p => { land(p); ClickAudio.hit(); });
+  }
+  function draw() {
+    if (sim.visible) S.mode === 1 ? draw1() : draw2();
+    if (graph.visible) S.mode === 1 ? graph1() : graph2();
+  }
+  Tabs.register('t3', { init, start() { }, stop() { S.cont = false; if (contBtn) contBtn.innerHTML = '⏩ ยิงต่อเนื่อง'; }, update, draw, setMode, getMode: () => S.mode, state: S, fireOne, clearScreen });
+})();
+</script>
+
+<script>
+'use strict';
+/* ================= ชุดทดสอบตัวเอง: เรียกฟังก์ชันคำนวณจริงของแอป ================= */
+function runSelfTests() {
+  const U = AtomUtils, K = U.CONST, out = [];
+  const rel = (got, exp, tol = 0.005) => Number.isFinite(got) && Math.abs(got - exp) <= Math.abs(exp) * tol;
+  const num = (g, name, got, exp, unit = '', tol = 0.005, show) => out.push({ g, name, ok: rel(got, exp, tol), got: show || U.fmt(got, unit, { zeroTiny: false, dp: 3 }), exp: U.fmt(exp, unit, { zeroTiny: false, dp: 3 }) + (tol !== 0.005 ? ` (±${tol * 100}%)` : '') });
+  const bool = (g, name, ok, got, exp) => out.push({ g, name, ok: !!ok, got, exp });
+
+  // 1. พลังค์
+  num('1 พลังค์', 'f = 5.0×10¹⁴ Hz, n = 1 ⇒ E', U.planckE(1, 5e14), 2.07, 'eV');
+  num('1 พลังค์', 'n = 2 ⇒ E', U.planckE(2, 5e14), 4.14, 'eV');
+  num('1 พลังค์', 'n = 2, f = 10¹⁵ Hz ⇒ E = 4.14×2', U.planckE(2, 1e15), 4.14 * 2, 'eV');
+  num('1 พลังค์', 'E ∝ f: E(2f)/E(f)', U.planckE(2, 1e15) / U.planckE(2, 5e14), 2);
+  // 2. โบร์
+  num('2 โบร์', '3→2 ΔE', U.transitionEnergy(3, 2), 1.89, 'eV');
+  num('2 โบร์', '3→2 λ', U.transitionWavelength(3, 2), 656, 'nm');
+  bool('2 โบร์', '3→2 กลุ่ม Balmer', U.seriesName(2) === 'Balmer', U.seriesName(Math.min(3, 2)), 'Balmer');
+  num('2 โบร์', '4→2 ΔE', U.transitionEnergy(4, 2), 2.55, 'eV');
+  num('2 โบร์', '4→2 λ', U.transitionWavelength(4, 2), 486, 'nm');
+  num('2 โบร์', '2→1 ΔE', U.transitionEnergy(2, 1), 10.2, 'eV');
+  num('2 โบร์', '2→1 λ (Lyman)', U.transitionWavelength(2, 1), 122, 'nm');
+  bool('2 โบร์', '2→1 กลุ่ม Lyman', U.seriesName(1) === 'Lyman', U.seriesName(1), 'Lyman');
+  num('2 โบร์', 'E₁', U.bohrEnergy(1), -13.6, 'eV');
+  num('2 โบร์', 'r₂', U.bohrRadius(2), 0.212, 'nm');
+  num('2 โบร์', 'ไอออไนเซชันจาก n = 1', U.ionizationEnergy(1), 13.6, 'eV');
+  // 3. โฟโตอิเล็กทริก
+  const Na = K.metals.Na.phi, Zn = K.metals.Zn.phi;
+  const p400 = U.photoelectric(400, Na);
+  num('3 โฟโตอิเล็กทริก', 'Na, 400 nm ⇒ E_photon', p400.E, 3.10, 'eV');
+  num('3 โฟโตอิเล็กทริก', 'Na, 400 nm ⇒ K_max', p400.K, 0.82, 'eV');
+  num('3 โฟโตอิเล็กทริก', 'Na, 400 nm ⇒ V_s', p400.Vs, 0.82, 'V');
+  num('3 โฟโตอิเล็กทริก', 'Na ⇒ λ₀', p400.lam0, 544, 'nm');
+  num('3 โฟโตอิเล็กทริก', 'Na ⇒ f₀', p400.f0, 5.51e14, 'Hz');
+  num('3 โฟโตอิเล็กทริก', 'kMax(f, φ) ที่ f = c/400 nm', U.kMax(U.freqFromLambda(400), Na), 0.82, 'eV');
+  bool('3 โฟโตอิเล็กทริก', 'Zn, 400 nm ⇒ ไม่เกิดโฟโตอิเล็กตรอน', !U.photoelectric(400, Zn).emits && U.stoppingVoltage(U.freqFromLambda(400), Zn) === null, U.photoelectric(400, Zn).emits ? 'เกิด' : 'ไม่เกิด', 'ไม่เกิด');
+  bool('3 โฟโตอิเล็กทริก', 'Na, 700 nm, 100 % ⇒ ไม่เกิด', !U.photoelectric(700, Na, 100).emits, U.photoelectric(700, Na, 100).emits ? 'เกิด' : 'ไม่เกิด', 'ไม่เกิด');
+  const k25 = U.photoelectric(400, Na, 25).K, k100 = U.photoelectric(400, Na, 100).K;
+  bool('3 โฟโตอิเล็กทริก', 'ความเข้ม 25 % → 100 % ⇒ K_max ไม่เปลี่ยน', k25 === k100 && rel(k100, 0.82), `${U.fmt(k25, 'eV')} → ${U.fmt(k100, 'eV')}`, '0.82 eV → 0.82 eV');
+  // 4. ความชันกราฟ
+  const lams = [350, 400, 500], fs = lams.map(U.freqFromLambda), ks = lams.map(l => U.photoelectric(l, Na).K);
+  const reg = Stats.linreg(fs, ks);
+  num('4 ความชันกราฟ', 'h จากการถดถอย (Na 350/400/500 nm)', reg && reg.slope, 4.14e-15, 'eV·s', 0.01, reg ? U.fmt(reg.slope, 'eV·s', { sci: true, dp: 3 }) : '—');
+  bool('4 ความชันกราฟ', 'R² ≥ 0.999', reg && reg.r2 >= 0.999, reg ? reg.r2.toFixed(5) : '—', '≥ 0.999');
+  num('4 ความชันกราฟ', 'φ จากจุดตัด', reg && -reg.intercept, 2.28, 'eV', 0.01);
+  // 5. การแทรกสอด
+  num('5 การแทรกสอด', 'λ = 500 nm, d = 0.20 mm, L = 1.0 m ⇒ Δy', U.fringeSpacing(500e-9, 0.2e-3, 1) * 1e3, 2.50, 'mm');
+  num('5 การแทรกสอด', 'λ = 700 nm ⇒ Δy', U.fringeSpacing(700e-9, 0.2e-3, 1) * 1e3, 3.50, 'mm');
+  num('5 การแทรกสอด', 'λ = 400 nm ⇒ Δy', U.fringeSpacing(400e-9, 0.2e-3, 1) * 1e3, 2.00, 'mm');
+  // 6. เดอบรอย
+  num('6 เดอบรอย', 'อิเล็กตรอน V = 100 V ⇒ λ', U.electronWavelengthFromV(100) * 1e9, 0.123, 'nm');
+  num('6 เดอบรอย', 'อิเล็กตรอน V = 54 V ⇒ λ', U.electronWavelengthFromV(54) * 1e9, 0.167, 'nm');
+  num('6 เดอบรอย', 'โฟตอน 400 nm ⇒ p', U.photonMomentum(400e-9), 1.66e-27, 'kg·m/s');
+  num('6 เดอบรอย', 'ลูกบอล 0.145 kg, 30 m/s ⇒ λ', U.debroglieWavelength(0.145 * 30), 1.52e-34, 'm');
+  num('6 เดอบรอย', 'โปรตอน V = 100 V ⇒ λ', U.particleWavelengthFromV(K.mp, 100), 2.86e-12, 'm');
+  // 7. ความปลอดภัยทางตัวเลข
+  bool('7 ความปลอดภัย', 'n_f = n_i ⇒ λ = null (ไม่หารด้วย ΔE = 0)', U.transitionWavelength(3, 3) === null, String(U.transitionWavelength(3, 3)), 'null');
+  bool('7 ความปลอดภัย', 'n = 0 ⇒ E = 0 (finite)', Number.isFinite(U.planckE(0, 5e14)) && U.planckE(0, 5e14) === 0, String(U.planckE(0, 5e14)), '0');
+  bool('7 ความปลอดภัย', 'ความเข้ม 0 % / f < f₀ ⇒ กระแส 0 (finite)', U.photoCurrent(-1, null, 0) === 0 && U.photoCurrent(0, 0.82, 0) === 0, '0', '0');
+  bool('7 ความปลอดภัย', 'V = 0 ⇒ λ ของอิเล็กตรอน finite', Number.isFinite(U.electronWavelengthFromV(0)), U.fmt(U.electronWavelengthFromV(0), 'm', { zeroTiny: false }), 'finite');
+  bool('7 ความปลอดภัย', 'λ = 0 / d = 0 ⇒ ค่าที่ finite', [U.photonEnergyEV(0), U.fringeSpacing(0, 0, 1), U.photonMomentum(0), U.debroglieWavelength(0)].every(Number.isFinite), 'finite', 'finite');
+  bool('7 ความปลอดภัย', 'fmt(NaN) ไม่แสดง NaN', U.fmt(NaN, 'eV') === '—' && U.fmt(Infinity) === '—', U.fmt(NaN, 'eV'), '—');
+  // 8. การแสดงผล
+  bool('8 การแสดงผล', 'fmt(−1.511) = "−1.51 eV" (U+2212)', U.fmt(-1.511, 'eV') === '−1.51 eV', U.fmt(-1.511, 'eV'), '−1.51 eV');
+  bool('8 การแสดงผล', 'fmt(656.4 nm) = "656 nm"', U.fmt(656.4, 'nm') === '656 nm', U.fmt(656.4, 'nm'), '656 nm');
+  bool('8 การแสดงผล', 'fmt(2.5 mm) = "2.50 mm"', U.fmt(2.5, 'mm') === '2.50 mm', U.fmt(2.5, 'mm'), '2.50 mm');
+  bool('8 การแสดงผล', 'fmt(1.6 μA) ใช้คำอุปสรรค', U.fmt(1.6e-6, 'A') === '1.60 μA', U.fmt(1.6e-6, 'A'), '1.60 μA');
+  bool('8 การแสดงผล', 'fmt(10⁻¹⁶) = "≈ 0"', U.fmt(1e-16, 'eV') === '≈ 0 eV', U.fmt(1e-16, 'eV'), '≈ 0 eV');
+  bool('8 การแสดงผล', 'สัญกรณ์วิทยาศาสตร์ใช้ <sup>', U.fmt(5.51e14, 'Hz') === '5.51×10<sup>14</sup> Hz', U.fmt(5.51e14, 'Hz').replace(/</g, '&lt;'), '5.51×10&lt;sup&gt;14&lt;/sup&gt; Hz');
+  const txt = $('#main').textContent;
+  bool('8 การแสดงผล', 'ไม่มี NaN / Infinity / $ / \\text / \\frac บนหน้าจอ', !/NaN|Infinity|\$|\\text|\\frac/.test(txt), (txt.match(/NaN|Infinity|\$|\\text|\\frac/) || ['ไม่พบ'])[0], 'ไม่พบ');
+  bool('8 การแสดงผล', 'ไม่มีแถบเลื่อนแนวนอนของทั้งหน้า', document.documentElement.scrollWidth <= window.innerWidth + 1, `${document.documentElement.scrollWidth} ≤ ${window.innerWidth}`, 'scrollWidth ≤ ความกว้างจอ');
+  // 9. POE
+  let poeOk = true, cnt = 0;
+  document.querySelectorAll('.q').forEach(q => { const chosen = q.querySelector('input:checked'), btn = q.querySelector('button'); if (!chosen && btn && !btn.hidden) { cnt++; if (!btn.disabled) poeOk = false; } });
+  bool('9 POE', 'ปุ่ม "ดูเฉลย" ที่ยังไม่เลือกคำทำนายถูกปิดไว้', poeOk, `${cnt} ปุ่มที่ยังไม่เลือก: ${poeOk ? 'ปิดทั้งหมด' : 'มีปุ่มที่กดได้'}`, 'ปิดทั้งหมด');
+  bool('9 POE', 'มีคำถามครบ 3 ข้อ × 3 แท็บ', Object.values(MISSIONS).every(m => m.questions.length === 3 && m.questions.every(q => q.options.length === 3)), Object.values(MISSIONS).map(m => m.questions.length).join(' / '), '3 / 3 / 3');
+
+  const pass = out.filter(r => r.ok).length;
+  const html = `<p><b>ผ่าน ${pass}/${out.length} ข้อ</b> (เกณฑ์: คลาดเคลื่อนสัมพัทธ์ ≤ 0.5% เว้นแต่ระบุ) · ข้อ 3.4.1–9 จากข้อกำหนด · แท็บที่ยังไม่เปิดจะตรวจเฉพาะเชิงตัวเลข</p>
+    <table><thead><tr><th>กลุ่ม</th><th>รายการ</th><th>ค่าที่ได้จริง</th><th>ค่าที่คาด</th><th>ผล</th></tr></thead><tbody>` +
+    out.map(r => `<tr><td>${r.g}</td><td>${r.name}</td><td>${r.got}</td><td>${r.exp}</td><td class="${r.ok ? 'ok' : 'bad'}">${r.ok ? '✔' : '✘'}</td></tr>`).join('') + '</tbody></table>';
+  $('#st-body').innerHTML = html; $('#selftest').hidden = false;
+  window.__selftest = { pass, total: out.length, fails: out.filter(r => !r.ok) };
+  return window.__selftest;
+}
+
+/* ================= Boot ================= */
+(() => {
+  const start = () => {
+    TabController.boot();
+    $('#btn-selftest').onclick = () => runSelfTests();
+    $('#st-close').onclick = () => { $('#selftest').hidden = true; if (location.hash === '#selftest') history.replaceState(null, '', '#tab1-m1'); };
+    if (location.hash === '#selftest') setTimeout(runSelfTests, 300);
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => readTheme());
+  };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
+})();
+</script></body></html>
